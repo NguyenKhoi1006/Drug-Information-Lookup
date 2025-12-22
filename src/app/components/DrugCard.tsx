@@ -1,15 +1,4 @@
-export interface Drug {
-  id: string;
-  name: string;
-  safetyLevel: 'safe' | 'caution' | 'warning';
-  classification: string;
-  suitableFor: string;
-  instructions: string;
-  manufacturer: string;
-  contraindications: string;
-  warning: string;
-  ageGroups: ('children' | 'adults' | 'elderly')[];
-}
+import type { Drug } from '../data/drugs';
 
 interface DrugCardProps {
   drug: Drug;

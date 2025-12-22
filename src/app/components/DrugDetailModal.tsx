@@ -1,4 +1,4 @@
-import { Drug } from './DrugCard';
+import type { Drug } from '../data/drugs';
 
 interface DrugDetailModalProps {
   drug: Drug | null;
