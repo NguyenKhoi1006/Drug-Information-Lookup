@@ -34,7 +34,7 @@ export function DrugDetailModal({ drug, onClose }: DrugDetailModalProps) {
       onClick={onClose}
     >
       <div 
-        className="bg-white rounded-[24px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8"
+        className="bg-white rounded-[5px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
