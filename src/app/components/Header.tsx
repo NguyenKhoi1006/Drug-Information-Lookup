@@ -20,7 +20,7 @@ export function Header({ userName, userRole }: HeaderProps) {
           {/* User Profile */}
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-full bg-green-100 flex items-center justify-center">
-              <span className="text-[14px] font-bold text-green-700">KP</span>
+              <span className="text-[14px] font-bold text-green-700">PK</span>
             </div>
             <div className="flex flex-col">
               <span className="text-[14px] font-semibold text-slate-900">

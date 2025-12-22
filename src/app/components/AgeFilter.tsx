@@ -12,7 +12,7 @@ export function AgeFilter({ selected, onChange }: AgeFilterProps) {
 
   return (
     <div className="flex items-center gap-2">
-      <span className="text-[14px] font-semibold text-slate-900 mr-2">
+      <span className="text-[15px] font-semibold text-slate-900 mr-2">
         Độ tuổi:
       </span>
       {filters.map((filter) => (
