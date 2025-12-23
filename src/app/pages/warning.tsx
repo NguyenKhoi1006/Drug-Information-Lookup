@@ -60,7 +60,7 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
 
   return (
     <div>
-      <div className="mb-6 p-6 bg-orange-50 rounded-2xl border border-orange-200">
+      <div className="mb-6 p-6 bg-orange-50 w-3xl rounded-2xl border border-orange-200">
         <div className="flex items-start gap-3">
           <span className="text-[32px]">⚠️</span>
           <div>
@@ -68,19 +68,20 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
               Lưu ý an toàn khi sử dụng thuốc
             </h3>
             <p className="text-[14px] text-orange-800">
-              Sử dụng thuốc không đúng cách có thể gây nguy hiểm cho sức khỏe. 
+              Sử dụng thuốc không đúng cách có thể gây nguy hiểm cho sức khỏe. <br/>
               Vui lòng đọc kỹ các cảnh báo dưới đây.
             </p>
           </div>
         </div>
       </div>
 
-      <div className="grid grid-cols-2 gap-5">
+      <div className="grid grid-cols-4 gap-10 w-10xl">
         {warnings.map((warning) => (
           <button
             key={warning.id}
             onClick={() => onWarningSelect(warning.id)}
-            className="min-h-[140px] bg-amber-50 rounded-2xl p-6 flex flex-col items-start hover:bg-amber-100 hover:shadow-md transition-all text-left group border border-amber-200"
+            style={{borderRadius: '20px'}}
+            className="min-h-[140px] bg-amber-50 p-6 flex flex-col items-start hover:bg-amber-100 hover:shadow-md transition-all text-left group border border-amber-200"
           >
             <div className="flex items-start gap-3 mb-3 w-full">
               <span className="text-[28px]">{warning.icon}</span>
@@ -107,7 +108,7 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
       </div>
 
       {/* Emergency Contact */}
-      <div className="mt-10 grid grid-cols-2 gap-5">
+      <div className="mt-10 grid grid-cols-3 gap-5 w-10xl">
         <div className="p-6 bg-red-50 rounded-2xl border border-red-200">
           <h3 className="font-semibold text-red-900 mb-3">
             🚨 Trường hợp khẩn cấp

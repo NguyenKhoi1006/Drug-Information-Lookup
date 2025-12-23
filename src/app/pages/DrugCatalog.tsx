@@ -58,12 +58,13 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
 
   return (
     <div>
-      <div className="grid grid-cols-3 gap-5">
+      <div className="grid grid-cols-4 gap-6">
         {categories.map((category) => (
           <button
             key={category.id}
             onClick={() => onCategorySelect(category.id)}
-            className="h-[140px] bg-cyan-50 rounded-2xl p-6 flex flex-col items-start hover:bg-cyan-100 hover:shadow-md transition-all text-left group"
+            style={{borderRadius: '20px',}}
+            className="h-[160px] w-90 bg-cyan-50 p-4 flex flex-col items-center hover:bg-cyan-100 hover:shadow-md transition-all text-left group"
           >
             <div className="flex items-center gap-3 mb-3">
               <span className="text-[32px]">{category.icon}</span>
@@ -82,12 +83,12 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
       </div>
 
       {/* Additional Info */}
-      <div className="mt-10 p-6 bg-white rounded-2xl border border-gray-200">
+      <div className="mt-10 p-4 w-50 bg-white rounded-2xl border border-gray-200">
         <h3 className="font-semibold text-slate-900 mb-3">
           📋 Thông tin hữu ích
         </h3>
         <p className="text-[14px] text-slate-600 leading-relaxed">
-          Danh mục thuốc được phân loại theo nhóm tác dụng dược lý. 
+          Danh mục thuốc được phân loại theo nhóm tác dụng dược lý. <br/>
           Nhấp vào từng danh mục để xem danh sách chi tiết các loại thuốc 
           và thông tin cụ thể về từng sản phẩm.
         </p>

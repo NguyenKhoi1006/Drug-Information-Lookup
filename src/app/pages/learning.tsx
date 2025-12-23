@@ -77,16 +77,33 @@ export function Learning({ onModuleSelect }: LearningPageProps) {
 
   return (
     <div>
-      <div className="mb-6 p-6 bg-teal-50 rounded-2xl border border-teal-200">
-        <h3 className="font-semibold text-teal-900 mb-2">
-          📚 Chào mừng đến với Trung tâm Học tập
-        </h3>
-        <p className="text-[14px] text-teal-800">
-          Khám phá các khóa học và tài liệu để nâng cao kiến thức về sử dụng thuốc an toàn.
-        </p>
-      </div>
+        <div className="grid grid-cols-2 gap-6">
+            <div className="mb-6 p-6 bg-teal-50 w-3xl rounded-2xl border border-teal-200">
+                <h3 className="font-semibold text-teal-900 mb-2">
+                    📚 Chào mừng đến với Trung tâm Học tập
+                </h3>
+                <p className="text-[14px] text-teal-800">
+                    Khám phá các khóa học và tài liệu để nâng cao kiến thức về sử dụng thuốc an toàn.
+                </p>
+            </div>
 
-      <div className="grid grid-cols-2 gap-5">
+            <div className="mb-6 p-6 bg-teal-50 w-xl rounded-2xl border border-teal-200">
+                <h3 className="font-semibold text-slate-900 mb-4">
+                    📊 Tiến độ học tập của bạn
+                </h3>
+                <div className="flex items-center gap-4">
+                    <div className="flex-1 bg-gray-200 rounded-full h-3">
+                        <div className="bg-teal-500 h-3 rounded-full" style={{ width: '35%' }}></div>
+                    </div>
+                    <span className="text-[14px] text-slate-700 font-medium">
+                        2/6 khóa học
+                    </span>
+                </div>
+            </div>
+        </div>
+      
+
+      <div className="grid grid-cols-3 gap-10 mt-10">
         {modules.map((module) => {
           const levelColor = levelColors[module.level];
           return (
@@ -122,20 +139,8 @@ export function Learning({ onModuleSelect }: LearningPageProps) {
         })}
       </div>
 
-      {/* Progress Tracker */}
-      <div className="mt-10 p-6 bg-white rounded-2xl border border-gray-200">
-        <h3 className="font-semibold text-slate-900 mb-4">
-          📊 Tiến độ học tập của bạn
-        </h3>
-        <div className="flex items-center gap-4">
-          <div className="flex-1 bg-gray-200 rounded-full h-3">
-            <div className="bg-teal-500 h-3 rounded-full" style={{ width: '35%' }}></div>
-          </div>
-          <span className="text-[14px] text-slate-700 font-medium">
-            2/6 khóa học
-          </span>
-        </div>
-      </div>
+      
+      
     </div>
   );
 }
