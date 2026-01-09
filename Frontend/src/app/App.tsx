@@ -22,7 +22,7 @@ export default function App() {
       <Sidebar />
 
       <Header
-        userName={user?.displayName || user?.email || null} // fallback email nếu không có displayName
+        userName={user?.displayName || user?.email || "Guess"} // fallback email nếu không có displayName
         userRole={user ? "User" : undefined}
         onLoginClick={() => {
           window.location.href = "http://localhost:5000/login";
