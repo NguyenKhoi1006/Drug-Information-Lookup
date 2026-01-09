@@ -13,7 +13,7 @@ CORS(app)  # cho phép React frontend gọi API
 # -------------------------
 # Firebase Admin init
 # -------------------------
-cred = credentials.Certificate("pk-medlab-data-firebase-adminsdk-fbsvc-bffa0aac09.json")  # service account JSON
+cred = credentials.Certificate("Backend/pk-medlab-data-firebase-adminsdk-fbsvc-bffa0aac09.json")  # service account JSON
 firebase_admin.initialize_app(cred)
 
 # -------------------------
