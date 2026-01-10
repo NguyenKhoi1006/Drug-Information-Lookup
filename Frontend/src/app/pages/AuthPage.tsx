@@ -114,16 +114,17 @@ export function AuthPage() {
 
       {/* Right Auth Panel */}
       <div className="flex-1 flex items-center justify-center px-4 py-12">
-        <div className="w-full max-w-[520px] bg-white rounded-[28px] border border-[#E5E7EB] px-10 py-8">
+        <div className="w-full max-w-[520px] bg-white border border-[#E5E7EB] px-10 py-8" style={{ borderRadius: "28px" }}>
           {/* Tabs */}
           <div className="flex gap-4 mb-8">
             <button
               onClick={() => handleTabChange("login")}
-              className={`flex-1 h-11 rounded-[22px] text-[15px] font-semibold transition-all ${
+              className={`flex-1 h-11 text-[15px] font-semibold transition-all ${
                 activeTab === "login"
                   ? "bg-[#ECFEFF] text-[#0F766E]"
                   : "bg-transparent text-[#64748B] hover:bg-gray-50"
               }`}
+              style={{ borderRadius: "28px" }}
             >
               Đăng nhập
             </button>
@@ -134,6 +135,7 @@ export function AuthPage() {
                   ? "bg-[#ECFEFF] text-[#0F766E]"
                   : "bg-transparent text-[#64748B] hover:bg-gray-50"
               }`}
+              style={{ borderRadius: "28px" }}
             >
               Đăng ký
             </button>
@@ -158,7 +160,7 @@ export function AuthPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="example@email.com"
-                className="w-full h-12 px-5 rounded-[14px] bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#14B8A6] focus:ring-2 focus:ring-[#14B8A6]/20 transition-all"
+                className="w-full h-12 px-5 bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#14B8A6] focus:ring-2 focus:ring-[#14B8A6]/20 transition-all" style={{ borderRadius: "28px" }}
                 required
                 disabled={loading}
               />
@@ -174,7 +176,7 @@ export function AuthPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 placeholder="••••••••"
-                className="w-full h-12 px-5 rounded-[14px] bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#14B8A6] focus:ring-2 focus:ring-[#14B8A6]/20 transition-all"
+                className="w-full h-12 px-5 bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] placeholder:text-[#94A3B8] focus:outline-none focus:border-[#14B8A6] focus:ring-2 focus:ring-[#14B8A6]/20 transition-all" style={{ borderRadius: "28px" }}
                 required
                 disabled={loading}
                 minLength={6}
@@ -246,11 +248,12 @@ export function AuthPage() {
             <button
               type="submit"
               disabled={loading || (activeTab === "register" && !agreedToTerms)}
-              className={`w-full h-[52px] rounded-[18px] text-white text-base font-semibold transition-all ${
+              className={`w-full h-[52px] text-white text-base font-semibold transition-all ${
                 loading || (activeTab === "register" && !agreedToTerms)
                   ? "bg-gray-300 cursor-not-allowed"
                   : "bg-[#14B8A6] hover:bg-[#0F766E] active:scale-[0.98]"
               }`}
+              style={{ borderRadius: "28px" }}
             >
               {loading ? (
                 <span className="flex items-center justify-center gap-2">
@@ -296,7 +299,7 @@ export function AuthPage() {
               type="button"
               onClick={handleGoogleLogin}
               disabled={loading || (activeTab === "register" && !agreedToTerms)}
-              className="flex-1 h-11 rounded-[14px] bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] hover:bg-gray-50 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="flex-1 h-11 bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] hover:bg-gray-50 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" style={{ borderRadius: "28px" }}
             >
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
                   <path
