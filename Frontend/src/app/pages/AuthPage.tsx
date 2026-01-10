@@ -21,12 +21,6 @@ export function AuthPage() {
     e.preventDefault();
     setError("");
 
-    // KIỂM TRA ĐIỀU KHOẢN KHI ĐĂNG KÝ
-    if (activeTab === "register" && !agreedToTerms) {
-      setError("Bạn phải đồng ý với điều khoản sử dụng để đăng ký");
-      return;
-    }
-
     setLoading(true);
 
     try {
@@ -86,7 +80,7 @@ export function AuthPage() {
     <div className="min-h-screen bg-[#F8FAFC] flex">
       {/* Left Illustration Panel */}
       <div className="hidden lg:flex lg:w-[620px] bg-[#ECFEFF] flex-col px-20 py-20">
-        <div className="mb-20">
+        <div className="mb-20 ml-10" style={{ transform: "scale(1.3)" }}>
           <h1 className="text-[32px] font-bold mb-4" style={{ color: '#04ac0cff' }}>
             PK MedLab
           </h1>
@@ -99,7 +93,7 @@ export function AuthPage() {
         </div>
 
         {/* Decorative Icons */}
-        <div className="relative h-64">
+        <div className="relative h-64 ml-35 mt-25" style={{ transform: "scale(2)" }}>
           <div className="absolute left-14 top-8 w-[72px] h-[72px] bg-[#99F6E4] rounded-full flex items-center justify-center text-[22px]">
             💊
           </div>
