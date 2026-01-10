@@ -375,7 +375,7 @@ export function AuthPage() {
               }}
               className="mt-6 w-full h-12 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-colors"
             >
-              Đồng ý và đóng
+              Tôi đã hiểu và đồng ý với chính sách cũng như điều khoản trên.
             </button>
           </div>
         </div>
@@ -421,7 +421,7 @@ export function AuthPage() {
               }}
               className="mt-6 w-full h-12 rounded-lg bg-teal-600 text-white font-semibold hover:bg-teal-700 transition-colors"
             >
-              Đồng ý và đóng
+              Tôi đã hiểu và đồng ý với chính sách cũng như điều khoản trên.
             </button>
           </div>
         </div>
