@@ -4,15 +4,66 @@ import { Overview } from '../pages/overview';
 import { DrugCatalog } from '../pages/DrugCatalog';
 import { Learning } from '../pages/learning';
 import { SafetyPage } from '../pages/warning';
+import { AuthPage } from "../pages/AuthPage";
+import { useAuth } from '../../contexts/AuthContext';
+
+function ProtectedRoute({ children }: { children: React.ReactNode }) {
+  const { currentUser } = useAuth();
+
+  if (!currentUser) {
+    return <Navigate to="/auth" replace />;
+  }
+
+  return <>{children}</>;
+}
 
 export default function AppRouter() {
+  const { currentUser } = useAuth();
+
   return (
     <Routes>
-        <Route path={ROUTES.CATALOG} element={<DrugCatalog onCategorySelect={(categoryId) => {}} />} />
-        <Route path={ROUTES.OVERVIEW} element={<Overview />} />
-        <Route path={ROUTES.LEARNING} element={<Learning onModuleSelect={(moduleId) => {}} />} />
-        <Route path={ROUTES.WARNING} element={<SafetyPage onWarningSelect={(warningId) => {}} />} />
-        <Route path="*" element={<Navigate to={ROUTES.OVERVIEW} replace />} />
+      {/* Public route - redirect nếu đã login */}
+      <Route 
+        path="/auth" 
+        element={currentUser ? <Navigate to="/" replace /> : <AuthPage />} 
+      />
+      
+      {/* Protected routes */}
+      <Route 
+        path="/" 
+        element={
+          <ProtectedRoute>
+            <Overview />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/catalog" 
+        element={
+          <ProtectedRoute>
+            <DrugCatalog onCategorySelect={(categoryId) => {}} />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/learning" 
+        element={
+          <ProtectedRoute>
+            <Learning onModuleSelect={(moduleId) => {}} />
+          </ProtectedRoute>
+        } 
+      />
+      <Route 
+        path="/warning" 
+        element={
+          <ProtectedRoute>
+            <SafetyPage onWarningSelect={(warningId) => {}} />
+          </ProtectedRoute>
+        } 
+      />
+      
+      {/* Catch all - redirect to home */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

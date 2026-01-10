@@ -6,6 +6,7 @@ interface SearchBarProps {
 export function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     <div className="relative">
+      <span className="absolute left-5 top-1/2 -translate-y-1/2 text-base">🔍</span>
       
       <input
         type="text"
