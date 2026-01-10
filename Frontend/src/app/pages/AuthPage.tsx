@@ -87,13 +87,13 @@ export function AuthPage() {
       {/* Left Illustration Panel */}
       <div className="hidden lg:flex lg:w-[620px] bg-[#ECFEFF] flex-col px-20 py-20">
         <div className="mb-20">
-          <h1 className="text-[32px] font-bold text-[#0F766E] mb-4">
+          <h1 className="text-[32px] font-bold mb-4" style={{ color: '#04ac0cff' }}>
             PK MedLab
           </h1>
-          <p className="text-lg text-[#134E4A] mb-2">
+          <p className="text-lg mb-2">
             Nền tảng tra cứu thuốc
           </p>
-          <p className="text-base text-[#475569]">
+          <p className="text-base">
             Cá nhân hóa – An toàn – Học thuật
           </p>
         </div>
@@ -295,7 +295,7 @@ export function AuthPage() {
             <button
               type="button"
               onClick={handleGoogleLogin}
-              disabled={loading}
+              disabled={loading || (activeTab === "register" && !agreedToTerms)}
               className="flex-1 h-11 rounded-[14px] bg-[#F8FAFC] border border-[#CBD5E1] text-sm text-[#334155] hover:bg-gray-50 transition-all flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
             >
                 <svg className="w-5 h-5" viewBox="0 0 24 24">
