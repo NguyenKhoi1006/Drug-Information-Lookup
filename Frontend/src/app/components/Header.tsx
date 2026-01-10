@@ -44,9 +44,9 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
      <header className="bg-white border-b border-[#E5E7EB] ml-[260px]">
       <div className="h-[72px] px-10 flex items-center justify-between">
         {/* Page title */}
-        <h1 className="text-[20px] font-semibold text-[#0F172A]">
+        <h2 className="text-[20px] font-semibold text-[#0F172A]">
           Tra cứu thông tin thuốc
-        </h1>
+        </h2>
 
         <div className="flex items-center gap-3">
           {/* Notification */}
