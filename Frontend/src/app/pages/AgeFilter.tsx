@@ -1,10 +1,11 @@
 interface AgeFilterProps {
-  selected: 'children' | 'adults' | 'elderly';
-  onChange: (age: 'children' | 'adults' | 'elderly') => void;
+  selected: 'children' | 'adults' | 'elderly' | 'all';
+  onChange: (age: 'children' | 'adults' | 'elderly' | 'all') => void;
 }
 
 export function AgeFilter({ selected, onChange }: AgeFilterProps) {
   const filters = [
+    { id: 'all' as const, label: 'Tất cả độ tuổi', width: 140 },
     { id: 'children' as const, label: 'Trẻ em', width: 96 },
     { id: 'adults' as const, label: 'Người lớn', width: 112 },
     { id: 'elderly' as const, label: 'Người cao tuổi', width: 156 },

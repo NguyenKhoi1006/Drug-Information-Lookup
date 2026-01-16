@@ -8,7 +8,7 @@ import { DrugDetailModal } from './DrugDetailModal';
 
 export function Overview() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [ageFilter, setAgeFilter] = useState<'children' | 'adults' | 'elderly'>('adults');
+  const [ageFilter, setAgeFilter] = useState<'children' | 'adults' | 'elderly' | 'all'>('all');
   const [selectedDrugId, setSelectedDrugId] = useState<string | null>(null);
 
   // Lấy data realtime từ Firestore
@@ -23,14 +23,17 @@ export function Overview() {
         (drug.name && drug.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
         (drug.classification && drug.classification.toLowerCase().includes(searchQuery.toLowerCase()));
       
-      // Safe check cho ageGroups (có thể undefined hoặc không phải array)
-      const matchesAge = drug.ageGroups && Array.isArray(drug.ageGroups) 
-        ? drug.ageGroups.includes(ageFilter)
-        : true; // Nếu không có ageGroups, cho phép hiển thị
-      
-      return matchesSearch && matchesAge;
-    });
-  }, [drugs, searchQuery, ageFilter]);
+      const matchesAge =
+        ageFilter === 'all'
+          ? true
+          : drug.ageGroups && Array.isArray(drug.ageGroups)
+            ? drug.ageGroups.includes(ageFilter)
+            : true;
+
+            
+            return matchesSearch && matchesAge;
+          });
+        }, [drugs, searchQuery, ageFilter]);
 
   return (
     <>
@@ -90,13 +93,15 @@ export function Overview() {
               <div className="flex items-center justify-center gap-4">
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+                  style={{ borderRadius: '20px' }}
                 >
                   Xóa tìm kiếm
                 </button>
                 <button
-                  onClick={() => setAgeFilter('adults')}
-                  className="px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
+                  onClick={() => setAgeFilter('all')}
+                  className="px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
+                  style={{ borderRadius: '20px' }}
                 >
                   Reset bộ lọc
                 </button>
