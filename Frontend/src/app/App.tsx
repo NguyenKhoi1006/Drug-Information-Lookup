@@ -92,7 +92,7 @@ export default function App() {
         }}
       />
 
-      <main className="ml-[280px] pt-[72px]">
+      <main className="ml-[280px] pt-[10px]">
         <div className="p-10">
           <AppRouter />
         </div>

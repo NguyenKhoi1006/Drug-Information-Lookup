@@ -1,4 +1,5 @@
-import type { Drug } from '../data/drugs';
+// components/DrugCard.tsx
+import type { Drug } from '../hooks/useRealtimeDrugs';
 
 interface DrugCardProps {
   drug: Drug;
@@ -30,7 +31,10 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
     warning: 'text-red-700',
   };
 
-  const safety = safetyConfig[drug.safetyLevel];
+  // Safe check cho safetyLevel
+  const safetyLevel = drug.safetyLevel || 'safe';
+  const safety = safetyConfig[safetyLevel as keyof typeof safetyConfig];
+  const warningColorClass = warningColor[safetyLevel as keyof typeof warningColor];
 
   return (
     <div 
@@ -50,22 +54,22 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
       {/* Info List */}
       <div className="flex-1 space-y-5">
         <p className="text-[14px] text-slate-600">
-          💊 Phân loại: <span className="text-slate-700">{drug.classification}</span>
+          💊 Phân loại: <span className="text-slate-700">{drug.classification || 'N/A'}</span>
         </p>
         <p className="text-[13px] text-slate-700">
-          👶👨👴 Phù hợp: {drug.suitableFor}
+          👶👨👴 Phù hợp: {drug.suitableFor || 'N/A'}
         </p>
         <p className="text-[13px] text-slate-700">
-          🧾 Hướng dẫn: {drug.instructions}
+          🧾 Hướng dẫn: {drug.instructions || 'N/A'}
         </p>
         <p className="text-[13px] text-slate-700">
-          🏭 Nhà sản xuất: {drug.manufacturer}
+          🏭 Nhà sản xuất: {drug.manufacturer || 'N/A'}
         </p>
         <p className="text-[13px] text-slate-700">
-          🚫 Không dùng khi: {drug.contraindications}
+          🚫 Không dùng khi: {drug.contraindications || 'N/A'}
         </p>
-        <p className={`text-[13px] ${warningColor[drug.safetyLevel]}`}>
-          ⚠ {drug.warning}
+        <p className={`text-[13px] ${warningColorClass}`}>
+          ⚠ {drug.warning || 'Không có cảnh báo'}
         </p>
       </div>
 

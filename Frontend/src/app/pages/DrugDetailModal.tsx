@@ -1,12 +1,15 @@
-import type { Drug } from '../data/drugs';
+// components/DrugDetailModal.tsx
+import { useRealtimeDrug } from '../hooks/useRealtimeDrugs';
 
 interface DrugDetailModalProps {
-  drug: Drug | null;
+  drugId: string | null;
   onClose: () => void;
 }
 
-export function DrugDetailModal({ drug, onClose }: DrugDetailModalProps) {
-  if (!drug) return null;
+export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
+  const { drug, loading, error } = useRealtimeDrug(drugId);
+
+  if (!drugId) return null;
 
   const safetyConfig = {
     safe: {
@@ -26,7 +29,9 @@ export function DrugDetailModal({ drug, onClose }: DrugDetailModalProps) {
     },
   };
 
-  const safety = safetyConfig[drug.safetyLevel];
+  // Safe check cho safetyLevel
+  const safetyLevel = drug?.safetyLevel || 'safe';
+  const safety = safetyConfig[safetyLevel as keyof typeof safetyConfig];
 
   return (
     <div 
@@ -34,47 +39,82 @@ export function DrugDetailModal({ drug, onClose }: DrugDetailModalProps) {
       onClick={onClose}
     >
       <div 
-        className="bg-white rounded-[5px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8"
+        className="bg-white rounded-[20px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-8"
         onClick={(e) => e.stopPropagation()}
       >
-        {/* Header */}
-        <div className="flex items-start justify-between mb-6">
-          <div>
-            <h2 className="text-[28px] font-bold text-slate-900 mb-2">
-              {drug.name}
-            </h2>
-            <span className={`inline-block px-4 py-2 rounded-[14px] text-[14px] ${safety.bg} ${safety.text}`}>
-              ● {safety.label}
-            </span>
+        {/* Loading State */}
+        {loading && (
+          <div className="flex flex-col items-center justify-center py-16">
+            <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className="text-slate-600 text-base">Đang tải thông tin...</p>
           </div>
-          <button
-            onClick={onClose}
-            className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
-          >
-            <span className="text-[24px] text-gray-500">×</span>
-          </button>
-        </div>
+        )}
 
-        {/* Content */}
-        <div className="space-y-6">
-          <Section title="💊 Phân loại" content={drug.classification} />
-          <Section title="👶👨👴 Phù hợp cho" content={drug.suitableFor} />
-          <Section title="🧾 Hướng dẫn sử dụng" content={drug.instructions} />
-          <Section title="🏭 Nhà sản xuất" content={drug.manufacturer} />
-          <Section title="🚫 Chống chỉ định" content={drug.contraindications} />
-          <Section 
-            title="⚠️ Cảnh báo quan trọng" 
-            content={drug.warning}
-            highlight
-          />
-          
-          <div className="pt-4 border-t border-gray-200">
-            <p className="text-[13px] text-slate-600">
-              <strong>Lưu ý:</strong> Thông tin trên chỉ mang tính chất tham khảo. 
-              Vui lòng tham khảo ý kiến bác sĩ hoặc dược sĩ trước khi sử dụng thuốc.
-            </p>
+        {/* Error State */}
+        {error && (
+          <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-8 text-center">
+            <div className="text-5xl mb-4">❌</div>
+            <p className="text-red-700 text-lg font-medium mb-6">{error}</p>
+            <button
+              onClick={onClose}
+              className="px-8 py-3 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 transition-colors"
+            >
+              Đóng
+            </button>
           </div>
-        </div>
+        )}
+
+        {/* Content - Tự động update realtime */}
+        {drug && !loading && !error && (
+          <>
+            {/* Header */}
+            <div className="flex items-start justify-between mb-6">
+              <div>
+                <h2 className="text-[28px] font-bold text-slate-900 mb-2">
+                  {drug.name || 'Unknown Drug'}
+                </h2>
+            {/* Realtime indicator */}
+              <div className="absolute top-6 right-16 flex items-center gap-2 bg-green-50 px-3 py-1.5 rounded-full">
+                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
+                <span className="text-xs font-medium text-green-700">Realtime</span>
+              </div>
+                <span className={`inline-block px-4 py-2 rounded-[14px] text-[14px] ${safety.bg} ${safety.text}`}>
+                  ● {safety.label}
+                </span>
+              </div>
+              <button
+                onClick={onClose}
+                className="w-10 h-10 rounded-full hover:bg-gray-100 flex items-center justify-center transition-colors"
+              >
+                <span className="text-[24px] text-gray-500">×</span>
+              </button>
+            </div>
+
+            {/* Details */}
+            <div className="space-y-6">
+              <Section title="💊 Phân loại" content={drug.classification || 'N/A'} />
+              <Section title="👶👨👴 Phù hợp cho" content={drug.suitableFor || 'N/A'} />
+              <Section title="🧾 Hướng dẫn sử dụng" content={drug.instructions || 'N/A'} />
+              <Section title="🏭 Nhà sản xuất" content={drug.manufacturer || 'N/A'} />
+              <Section title="🚫 Chống chỉ định" content={drug.contraindications || 'N/A'} />
+              <Section 
+                title="⚠️ Cảnh báo quan trọng" 
+                content={drug.warning || 'Không có cảnh báo'}
+                highlight
+              />
+              
+              {/* Disclaimer */}
+              <div className="pt-6 mt-6 border-t-2 border-gray-100">
+                <div className="bg-blue-50 border border-blue-200 rounded-xl p-5">
+                  <p className="text-[20px] text-blue-900 leading-relaxed">
+                    <strong className="font-semibold">📌 Lưu ý quan trọng:</strong> Thông tin trên chỉ mang tính chất tham khảo. 
+                    Vui lòng tham khảo ý kiến bác sĩ hoặc dược sĩ trước khi sử dụng thuốc.
+                  </p>
+                </div>
+              </div>
+            </div>
+          </>
+        )}
       </div>
     </div>
   );
@@ -88,9 +128,20 @@ interface SectionProps {
 
 function Section({ title, content, highlight }: SectionProps) {
   return (
-    <div className={`p-4 rounded-xl ${highlight ? 'bg-orange-50 border border-orange-200' : 'bg-gray-50'}`}>
-      <h3 className="font-semibold text-slate-900 mb-2">{title}</h3>
-      <p className={`text-[15px] ${highlight ? 'text-orange-700' : 'text-slate-700'}`}>
+    <div className={`
+      p-5 rounded-2xl transition-all
+      ${highlight 
+        ? 'bg-gradient-to-br from-orange-50 to-red-50 border-2 border-orange-200' 
+        : 'bg-gray-50 hover:bg-gray-100'
+      }
+    `}>
+      <h3 className="font-semibold text-[16px] text-slate-900 mb-3">
+        {title}
+      </h3>
+      <p className={`
+        text-[15px] leading-relaxed
+        ${highlight ? 'text-orange-800 font-medium' : 'text-slate-700'}
+      `}>
         {content}
       </p>
     </div>
