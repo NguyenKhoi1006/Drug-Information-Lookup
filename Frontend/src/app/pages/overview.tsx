@@ -70,7 +70,7 @@ export function Overview() {
       {/* Drug Cards Grid */}
       {!loading && !error && (
         <>
-          <div className="flex flex-wrap gap-5">
+          <div className="flex flex-wrap gap-5 pl-20">
             {filteredDrugs.map((drug) => (
               <DrugCard 
                 key={drug.id} 
