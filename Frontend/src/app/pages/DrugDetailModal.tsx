@@ -87,7 +87,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                 className="w-10 h-10 hover:bg-gray-100 flex items-center justify-center transition-colors"
                 style={{borderRadius: '20px'}}
               >
-                <span className="text-[24px] text-gray-500">×</span>
+                <span className="text-[24px] text-gray-500">❌</span>
               </button>
             </div>
 
