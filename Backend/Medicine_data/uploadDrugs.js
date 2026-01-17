@@ -290,7 +290,7 @@ async function viewCurrentData() {
       console.log(`Phù hợp cho: ${data.suitableFor}`);
       console.log(`Hướng dẫn: ${data.instructions}`);
       console.log(`Nhà SX: ${data.manufacturer}`);
-      console.log(`Chú ý khi sử dụng: ${data.contraindications}`);
+      console.log(`Không dùng khi: ${data.contraindications}`);
       console.log(`Cảnh báo: ${data.warning}`);
       console.log(`Nhóm tuổi: ${Array.isArray(data.ageGroups) ? data.ageGroups.join(', ') : 'N/A'}`);
       console.log('─'.repeat(80));
