@@ -32,24 +32,44 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
   };
 
   // Safe check cho safetyLevel
-  const safetyLevel = drug.safetyLevel || 'safe';
+  const safetyLevel = drug.safetyLevel || 'N/A';
   const safety = safetyConfig[safetyLevel as keyof typeof safetyConfig];
   const warningColorClass = warningColor[safetyLevel as keyof typeof warningColor];
 
   return (
     <div 
       onClick={onClick}
-      className="w-[500px] h-[400px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+      className="w-[500px] h-[450px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <h3 className="text-[20px] font-bold text-slate-900">
-          {drug.name.split('/').map((part, index) => (
-            <span key={index}>
-              {part}
-              {index < drug.name.split('/').length - 1 && <br />}
-            </span>
-          ))}
+          {(() => {
+            const name = drug.name;
+
+            let parts: string[];
+
+            if (name.includes('/')) {
+              parts = name.split('/', 2);
+            } else {
+              const firstSpaceIndex = name.indexOf(' (');
+              if (firstSpaceIndex === -1) {
+                parts = [name];
+              } else {
+                parts = [
+                  name.slice(0, firstSpaceIndex),
+                  name.slice(firstSpaceIndex + 1),
+                ];
+              }
+            }
+
+            return parts.map((part, index) => (
+              <span key={index}>
+                {part}
+                {index < parts.length - 1 && <br />}
+              </span>
+            ));
+          })()}
         </h3>
         <span className={`px-4 py-1 rounded-[14px] text-[15px] ${safety.bg} ${safety.text} whitespace-nowrap`}>
           {safety.label}

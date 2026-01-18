@@ -2,7 +2,7 @@
 import { useState, useMemo } from 'react';
 import { useRealtimeDrugs } from '../hooks/useRealtimeDrugs';
 import { usePagination } from '../hooks/usePagination';
-import { SearchBar } from './SearchBar';
+import { SearchBar } from '../components/SearchBar';
 import { AgeFilter } from './AgeFilter';
 import { DrugCard } from './DrugCard';
 import { DrugDetailModal } from './DrugDetailModal';
@@ -20,12 +20,41 @@ export function Overview() {
   // Filter drugs dựa trên search và age (useMemo để tối ưu performance)
   const filteredDrugs = useMemo(() => {
     return drugs.filter((drug) => {
-      // Safe check cho các field có thể undefined
-      const matchesSearch = 
-        searchQuery === '' || 
-        (drug.name && drug.name.toLowerCase().includes(searchQuery.toLowerCase())) ||
-        (drug.classification && drug.classification.toLowerCase().includes(searchQuery.toLowerCase()));
+      // Advanced search: Tách keyword thành các từ riêng lẻ
+      const keyword = searchQuery.toLowerCase().trim();
       
+      // Tách keyword thành mảng các từ (split by space)
+      const keywords = keyword.split(/\s+/).filter(word => word.length > 0);
+      
+      // Nếu không có keyword, hiển thị tất cả
+      if (keywords.length === 0) {
+        const matchesAge = ageFilter === 'all' 
+          ? true 
+          : (drug.ageGroups && Array.isArray(drug.ageGroups) 
+              ? drug.ageGroups.includes(ageFilter)
+              : true);
+        return matchesAge;
+      }
+      
+      // Tất cả các fields để search
+      const searchableFields = [
+        drug.name,
+        drug.classification,
+        drug.suitableFor,
+        drug.manufacturer,
+        drug.instructions,
+        drug.contraindications,
+        drug.warning,
+      ].filter(field => typeof field === 'string');
+      
+      // Join tất cả fields thành 1 string để search
+      const searchableText = searchableFields.join(' ').toLowerCase();
+      
+      // Check xem TẤT CẢ keywords có xuất hiện trong text không
+      // Ví dụ: "thuốc cúm" -> phải có cả "thuốc" VÀ "cúm"
+      const matchesSearch = keywords.every(word => 
+        searchableText.includes(word)
+      );
       const matchesAge =
         ageFilter === 'all'
           ? true
