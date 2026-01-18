@@ -1,3 +1,5 @@
+import { Search } from "lucide-react";
+
 interface SearchBarProps {
   value: string;
   onChange: (value: string) => void;
@@ -7,7 +9,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
   return (
     
       <div className="relative">
-      <span className="absolute left-5 top-1/2 -translate-y-1/2 text-base">🔍</span>
+      <span className="absolute left-5 top-1/2 -translate-y-1/2 text-base"><Search/></span>
       
       <input
         type="text"

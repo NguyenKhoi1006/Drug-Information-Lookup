@@ -42,7 +42,7 @@ export function Sidebar() {
                 <button
                   style={{ borderRadius: '20px', height: '48px', marginLeft: '-10px' }}
                   className={`
-                    flex items-center gap-10 py-3 transition-all duration-200 w-55
+                    flex items-center gap-10 py-4 transition-all duration-200 w-55 my-4
                     ${isActive
                       ? 'bg-[#E0FDFA] text-[#0F766E] font-normal'
                       : 'hover:bg-gray-50 text-gray-600 font-normal'
@@ -51,7 +51,7 @@ export function Sidebar() {
                 >
                   <span className="text-2xl px-4">{item.icon}</span>
                   <span
-                    style={{ marginLeft: '-45px' }}
+                    style={{ marginLeft: '-50px' }}
                     className={`text-base font-medium whitespace-pre-line ${
                       isActive ? 'text-teal-700' : 'text-gray-600'
                     }`}

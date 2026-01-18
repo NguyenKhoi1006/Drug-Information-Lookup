@@ -47,8 +47,8 @@ export function ScrollToTopButton() {
   return (
     <button
       onClick={scrollToTop}
-      className="fixed bottom-20 sm:bottom-8 sm:left-8 z-40 p-3 text-white transition-all hover:scale-110"
-      style={{ backgroundColor: '#04ac0cff', borderRadius: '50%' }}
+      className="fixed bottom-20 sm:bottom-8 sm:left-8 z-40 p-3 text-white transition-all hover:scale-110 bg-teal-500"
+      style={{  borderRadius: '100%' }}
       aria-label="Scroll to top"
     >
       <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

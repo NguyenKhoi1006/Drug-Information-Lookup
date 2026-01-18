@@ -6,8 +6,8 @@ import { SearchBar } from './SearchBar';
 import { AgeFilter } from './AgeFilter';
 import { DrugCard } from './DrugCard';
 import { DrugDetailModal } from './DrugDetailModal';
-import { Pagination } from './pagination';
-import { ScrollToTop, ScrollToTopButton } from './ScrollToTop';
+import { Pagination } from '../components/Pagination';
+import { ScrollToTop, ScrollToTopButton } from '../components/ScrollToTop';
 
 export function Overview() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -74,7 +74,7 @@ export function Overview() {
       {/* Loading State */}
       {loading && drugs.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20">
-          <div className="w-16 h-16 border-4 border-blue-100 border-t-blue-600 rounded-full animate-spin mb-6"></div>
+          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
           <p className="text-slate-600 text-lg font-medium">Đang tải dữ liệu từ Firestore...</p>
           <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
         </div>
