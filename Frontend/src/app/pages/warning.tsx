@@ -67,7 +67,7 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
             <h3 className="font-semibold text-orange-900 mb-2">
               Lưu ý an toàn khi sử dụng thuốc
             </h3>
-            <p className="text-[14px] text-orange-800">
+            <p className="text-[15px] text-orange-800">
               Sử dụng thuốc không đúng cách có thể gây nguy hiểm cho sức khỏe. <br/>
               Vui lòng đọc kỹ các cảnh báo dưới đây.
             </p>
@@ -75,7 +75,7 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
         </div>
       </div>
 
-      <div className="grid grid-cols-4 gap-10 w-10xl">
+      <div className="grid grid-cols-3 gap-10 w-10xl">
         {warnings.map((warning) => (
           <button
             key={warning.id}
@@ -89,18 +89,18 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
                 {warning.title}
               </h3>
             </div>
-            <p className="text-[13px] text-slate-700 font-medium mb-3">
+            <p className="text-[15px] text-slate-700 font-medium mb-3">
               {warning.description}
             </p>
             <ul className="space-y-1 mb-3">
               {warning.keyPoints.map((point, index) => (
-                <li key={index} className="text-[12px] text-slate-600 flex items-start">
+                <li key={index} className="text-[14px] text-slate-600 flex items-start">
                   <span className="mr-2 text-amber-600">•</span>
                   <span>{point}</span>
                 </li>
               ))}
             </ul>
-            <span className="text-[12px] text-amber-700 font-medium mt-auto">
+            <span className="text-[15px] text-amber-700 font-medium mt-auto">
               Xem chi tiết →
             </span>
           </button>
@@ -113,7 +113,7 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
           <h3 className="font-semibold text-red-900 mb-3">
             🚨 Trường hợp khẩn cấp
           </h3>
-          <p className="text-[14px] text-red-800 mb-3">
+          <p className="text-[15px] text-red-800 mb-3">
             Nếu nghi ngờ ngộ độc hoặc phản ứng nghiêm trọng, gọi ngay:
           </p>
           <div className="space-y-2">
@@ -130,14 +130,14 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
           <h3 className="font-semibold text-blue-900 mb-3">
             📞 Liên hệ tư vấn
           </h3>
-          <p className="text-[14px] text-blue-800 mb-3">
+          <p className="text-[15px] text-blue-800 mb-3">
             Cần tư vấn về sử dụng thuốc? Liên hệ:
           </p>
           <div className="space-y-2">
-            <p className="text-[14px] text-blue-900">
+            <p className="text-[15px] text-blue-900">
               <strong>Hotline:</strong> 1900-xxxx
             </p>
-            <p className="text-[14px] text-blue-900">
+            <p className="text-[15px] text-blue-900">
               <strong>Email:</strong> support@pkmedlab.vn
             </p>
           </div>

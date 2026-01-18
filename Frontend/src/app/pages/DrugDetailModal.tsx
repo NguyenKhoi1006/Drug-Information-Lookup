@@ -73,12 +73,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                 <h2 className="text-[28px] font-bold text-slate-900 mb-2">
                   {drug.name || 'Unknown Drug'}
                 </h2>
-            {/* Realtime indicator */}
-              <div className="absolute top-6 right-16 flex items-center gap-2 bg-green-50 px-3 py-1.5 rounded-full">
-                <div className="w-2 h-2 bg-green-500 rounded-full animate-pulse"></div>
-                <span className="text-xs font-medium text-green-700">Realtime</span>
-              </div>
-                <span className={`inline-block px-4 py-2 rounded-[14px] text-[14px] ${safety.bg} ${safety.text}`}>
+                <span className={`inline-block px-4 py-2 rounded-[14px] text-[15px] ${safety.bg} ${safety.text}`}>
                   ● {safety.label}
                 </span>
               </div>
@@ -92,7 +87,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
             </div>
 
             {/* Details */}
-            <div className="space-y-6">
+            <div className="space-y-5">
               <Section title="💊 Phân loại" content={drug.classification || 'N/A'} />
               <Section title="👶👨👴 Phù hợp cho" content={drug.suitableFor || 'N/A'} />
               <Section title="🧾 Hướng dẫn sử dụng" content={drug.instructions || 'N/A'} />

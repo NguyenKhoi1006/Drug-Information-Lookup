@@ -1,4 +1,4 @@
-// components/DrugCard.tsx
+import React from 'react';
 import type { Drug } from '../hooks/useRealtimeDrugs';
 
 interface DrugCardProps {
@@ -44,7 +44,12 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
         <h3 className="text-[20px] font-bold text-slate-900">
-          {drug.name}
+          {drug.name.split('/').map((part, index) => (
+            <span key={index}>
+              {part}
+              {index < drug.name.split('/').length - 1 && <br />}
+            </span>
+          ))}
         </h3>
         <span className={`px-4 py-1 rounded-[14px] text-[15px] ${safety.bg} ${safety.text} whitespace-nowrap`}>
           {safety.label}

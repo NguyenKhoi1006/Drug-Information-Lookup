@@ -82,15 +82,18 @@ export default function App() {
   return (
     <div className="min-h-screen bg-slate-50">
       <Sidebar />
+      
+      <div className="sticky top-0 w-full">
+          <Header
+            userName={userName || undefined}
+            userRole={currentUser ? "Người dùng" : undefined}
+            userAvatar={userAvatar || undefined}
+            onLoginClick={() => {
+              window.location.href = "/auth";
+            }}
+          />
+      </div>
 
-      <Header
-        userName={userName || undefined}
-        userRole={currentUser ? "Người dùng" : undefined}
-        userAvatar={userAvatar || undefined}
-        onLoginClick={() => {
-          window.location.href = "/auth";
-        }}
-      />
 
       <main className="ml-[280px] pt-[10px]">
         <div className="p-10">

@@ -19,7 +19,7 @@ export function Sidebar() {
   const location = useLocation();
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-70 bg-white border-r flex flex-col">
+    <aside className="fixed left-0 top-0 h-screen w-65 bg-white border-r flex flex-col">
       {/* Logo */}
       <div className="px-8 py-6 border-b border-gray-200">
         <h2 className="font-bold" style={{ color: '#04ac0cff' }}>
@@ -42,7 +42,7 @@ export function Sidebar() {
                 <button
                   style={{ borderRadius: '20px', height: '48px', marginLeft: '-10px' }}
                   className={`
-                    flex items-center gap-10 py-3 transition-all duration-200 w-60
+                    flex items-center gap-10 py-3 transition-all duration-200 w-55
                     ${isActive
                       ? 'bg-[#E0FDFA] text-[#0F766E] font-normal'
                       : 'hover:bg-gray-50 text-gray-600 font-normal'
