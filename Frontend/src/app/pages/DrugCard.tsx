@@ -43,7 +43,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
-        <h3 className="text-[20px] font-bold text-slate-900">
+        <h2 className="text-[20px] font-bold text-slate-900">
           {(() => {
             const name = drug.name;
 
@@ -70,7 +70,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
               </span>
             ));
           })()}
-        </h3>
+        </h2>
         <span className={`px-4 py-1 rounded-[14px] text-[15px] ${safety.bg} ${safety.text} whitespace-nowrap`}>
           {safety.label}
         </span>
