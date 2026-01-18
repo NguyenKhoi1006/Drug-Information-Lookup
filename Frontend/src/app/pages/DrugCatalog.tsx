@@ -3,6 +3,7 @@ import { useRealtimeDrugs } from '../hooks/useRealtimeDrugs';
 import { Pagination } from '../components/Pagination';
 import { ScrollToTop, ScrollToTopButton } from '../components/ScrollToTop';
 import { List } from 'lucide-react';
+import { SearchBar } from '../components/SearchBar';
 
 // ✅ Import hook để fetch data
 interface Drug {
@@ -179,31 +180,14 @@ export function DrugCatalog() {
 
   return (
     <div>
-      {/* Header */}
-      <div className="mb-8">
-
-          {/* Info Section */}
-        <div className=" p-6 bg-white rounded-2xl border border-gray-200 w-full text-left">
-          <h1 className=" font-bold text-slate-900 mb-2 ">
-             <span><List className="font-bold inline-flex items-center mr-5 w-10 h-10" /></span><span className='text-[30px]'>Danh mục thuốc</span>
-          </h1>
-          <br></br>
-          <div className="space-y-2 text-[17px] leading-relaxed">
-            <p>• Khám phá các loại thuốc được phân loại theo nhóm tác dụng</p>
-            <p>• Danh mục thuốc được phân loại theo nhóm tác dụng dược lý.</p>
-            <p>
-              • Nhấp vào từng danh mục để xem danh sách chi tiết các loại thuốc 
-              và thông tin cụ thể về từng sản phẩm.
-            </p>
-            <p className="text-teal-600 font-medium mt-4">
-              Tổng số: {categories.length} danh mục • {drugs.length} loại thuốc
-            </p>
-          </div>
-      </div>
-      </div>
+      <div></div>
+      <SearchBar
+            value={''}
+            onChange={() => {}}
+          />
 
       {/* Categories Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 mt-5">
         {categories.map(category => (
           <button
             key={category.id}
@@ -228,6 +212,41 @@ export function DrugCatalog() {
           </button>
         ))}
       </div>
+
+                  {/* Info Section */}
+          <div className=" p-6 bg-white rounded-2xl border border-gray-200 w-full h-[350px] text-left mt-5">
+            <h1 className=" font-bold text-slate-900 mb-2 ">
+              <span><List className="font-bold inline-flex items-center mr-5 w-10 h-10" /></span><span className='text-[30px]'>Danh mục thuốc</span>
+            </h1>
+            <br></br>
+            <div className="space-y-2 text-[17px] leading-relaxed">
+              <p>• Khám phá các loại thuốc được phân loại theo nhóm tác dụng</p>
+              <p>• Danh mục thuốc được phân loại theo nhóm tác dụng dược lý.</p>
+              <p>
+                • Nhấp vào từng danh mục để xem danh sách chi tiết các loại thuốc <br></br>
+                và thông tin cụ thể về từng sản phẩm.
+              </p>
+              <p className="text-teal-600 font-medium mt-4">
+                Tổng số: {categories.length} danh mục • {drugs.length} loại thuốc
+              </p>
+            </div>
+            <div className="p-6 bg-red-50 rounded-2xl border border-red-200 w-50 ml-150 text-left mt-[-250px] text-center">
+            <h3 className="font-semibold text-red-900 mb-3">
+              🚨 Trường hợp khẩn cấp
+            </h3>
+            <p className="text-[15px] text-red-800 mb-3">
+              Nếu nghi ngờ ngộ độc hoặc phản ứng nghiêm trọng, gọi ngay:
+            </p>
+            <div className="space-y-2">
+              <p className="text-[16px] font-bold text-red-900">
+                📞 115 - Cấp cứu
+              </p>
+              <p className="text-[16px] font-bold text-red-900">
+                📞 114 - Trung tâm chống độc
+              </p>
+            </div>
+          </div>
+        </div>
 
       
 
