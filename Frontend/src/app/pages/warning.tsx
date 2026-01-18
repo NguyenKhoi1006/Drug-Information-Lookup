@@ -89,7 +89,7 @@ export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
                 {warning.title}
               </h3>
             </div>
-            <p className="text-[15px] text-slate-700 font-medium mb-3">
+            <p className="text-[20px] text-slate-700 font-medium mb-3">
               {warning.description}
             </p>
             <ul className="space-y-1 mb-3">

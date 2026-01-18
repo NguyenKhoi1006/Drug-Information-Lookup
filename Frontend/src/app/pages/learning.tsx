@@ -55,7 +55,7 @@ export function Learning({ onModuleSelect }: LearningPageProps) {
     },
     {
       id: 'storage',
-      title: 'Bảo quản thuốc đúng cách',
+      title: 'Bảo quản thuốc',
       icon: '🧊',
       description: 'Cách bảo quản thuốc để đảm bảo chất lượng và hiệu quả',
       duration: '12 phút',

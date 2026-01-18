@@ -44,7 +44,7 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
       <div className="h-[94px] px-10 flex items-center justify-between">
         {/* Page title */}
         <h2 className="text-[20px] font-semibold text-[#0F172A]">
-          Tra cứu thông tin thuốc
+          TRA CỨU THÔNG TIN THUỐC
         </h2>
 
         <div className="flex items-center gap-3">

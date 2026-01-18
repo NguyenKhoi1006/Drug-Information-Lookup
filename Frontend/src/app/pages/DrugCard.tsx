@@ -39,7 +39,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
   return (
     <div 
       onClick={onClick}
-      className="w-[440px] h-[400px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+      className="w-[500px] h-[400px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-4">

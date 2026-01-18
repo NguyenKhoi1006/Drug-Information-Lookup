@@ -121,13 +121,15 @@ export function Overview() {
               <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
                 <button
                   onClick={() => setSearchQuery('')}
-                  className="w-full sm:w-auto px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition-colors"
+                  className="w-full sm:w-auto px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+                  style={{borderRadius: '20px'}}
                 >
                   Xóa tìm kiếm
                 </button>
                 <button
                   onClick={() => setAgeFilter('all')}
-                  className="w-full sm:w-auto px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition-colors"
+                  className="w-full sm:w-auto px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
+                  style={{borderRadius: '20px'}}
                 >
                   Reset bộ lọc
                 </button>
