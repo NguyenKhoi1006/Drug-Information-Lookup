@@ -8,6 +8,7 @@ import { DrugCard } from './DrugCard';
 import { DrugDetailModal } from './DrugDetailModal';
 import { Pagination } from '../components/Pagination';
 import { ScrollToTop, ScrollToTopButton } from '../components/ScrollToTop';
+import { searchVietnamese, removeVietnameseTones } from '../utils/searchVNUtils';
 
 export function Overview() {
   const [searchQuery, setSearchQuery] = useState('');
@@ -20,22 +21,6 @@ export function Overview() {
   // Filter drugs dựa trên search và age (useMemo để tối ưu performance)
   const filteredDrugs = useMemo(() => {
     return drugs.filter((drug) => {
-      // Advanced search: Tách keyword thành các từ riêng lẻ
-      const keyword = searchQuery.toLowerCase().trim();
-      
-      // Tách keyword thành mảng các từ (split by space)
-      const keywords = keyword.split(/\s+/).filter(word => word.length > 0);
-      
-      // Nếu không có keyword, hiển thị tất cả
-      if (keywords.length === 0) {
-        const matchesAge = ageFilter === 'all' 
-          ? true 
-          : (drug.ageGroups && Array.isArray(drug.ageGroups) 
-              ? drug.ageGroups.includes(ageFilter)
-              : true);
-        return matchesAge;
-      }
-      
       // Tất cả các fields để search
       const searchableFields = [
         drug.name,
@@ -47,24 +32,22 @@ export function Overview() {
         drug.warning,
       ].filter(field => typeof field === 'string');
       
-      // Join tất cả fields thành 1 string để search
-      const searchableText = searchableFields.join(' ').toLowerCase();
+      // Join tất cả fields thành 1 string
+      const searchableText = searchableFields.join(' ');
       
-      // Check xem TẤT CẢ keywords có xuất hiện trong text không
-      // Ví dụ: "thuốc cúm" -> phải có cả "thuốc" VÀ "cúm"
-      const matchesSearch = keywords.every(word => 
-        searchableText.includes(word)
-      );
-      const matchesAge =
-        ageFilter === 'all'
-          ? true
-          : drug.ageGroups && Array.isArray(drug.ageGroups)
+      // Vietnamese search (hỗ trợ không dấu)
+      // Ví dụ: "thuoc cum" tìm được "Thuốc cúm"
+      const matchesSearch = searchVietnamese(searchableText, searchQuery);
+      
+      // Age filter
+      const matchesAge = ageFilter === 'all' 
+        ? true 
+        : (drug.ageGroups && Array.isArray(drug.ageGroups) 
             ? drug.ageGroups.includes(ageFilter)
-            : true;
-        
-        return matchesSearch && matchesAge;
-      });
-
+            : true);
+      
+      return matchesSearch && matchesAge;
+    });
   }, [drugs, searchQuery, ageFilter]);
 
   // Pagination

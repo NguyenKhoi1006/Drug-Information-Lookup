@@ -39,7 +39,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
   return (
     <div 
       onClick={onClick}
-      className="w-[500px] h-[450px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+      className="w-[500px] h-[500px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
@@ -78,23 +78,23 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
 
       {/* Info List */}
       <div className="flex-1 space-y-5">
-        <p className="text-[15px] text-slate-600">
-          💊 Phân loại: <span className="text-slate-700">{drug.classification || 'N/A'}</span>
+        <p className="text-[15px]">
+          <span className="font-bold">💊 Phân loại:</span> <span>{drug.classification || 'N/A'}</span>
         </p>
-        <p className="text-[15px] text-slate-700">
-          👶👨👴 Phù hợp: {drug.suitableFor || 'N/A'}
+        <p className="text-[15px]">
+          <span className="font-bold">👤 Phù hợp:</span> {drug.suitableFor || 'N/A'}
         </p>
-        <p className="text-[15px] text-slate-700">
-          🧾 Hướng dẫn: {drug.instructions || 'N/A'}
+        <p className="text-[15px]">
+          <span className="font-bold">🧾 Hướng dẫn:</span> {drug.instructions || 'N/A'}
         </p>
-        <p className="text-[15px] text-slate-700">
-          🏭 Nhà sản xuất: {drug.manufacturer || 'N/A'}
+        <p className="text-[15px]">
+          <span className="font-bold">🏭 Nhà sản xuất:</span> {drug.manufacturer || 'N/A'}
         </p>
-        <p className="text-[15px] text-slate-700">
-          🚫 Không dùng khi: {drug.contraindications || 'N/A'}
+        <p className="text-[15px]">
+          <span className="font-bold">🚫 Không dùng khi:</span> {drug.contraindications || 'N/A'}
         </p>
-        <p className={`text-[15px] ${warningColorClass}`}>
-          ⚠ {drug.warning || 'Không có cảnh báo'}
+        <p className="text-[15px] font-bold">
+          <span>⚠ Cảnh báo khi sử dụng:</span> <span className={`${warningColorClass}`}>{drug.warning || 'Không có cảnh báo'}</span>
         </p>
       </div>
 
