@@ -66,7 +66,7 @@ export function Pagination({
       <div className="text-sm text-gray-600 text-[15px]">
         Hiển thị <span className="font-semibold text-gray-900">{startIndex}</span> -{' '}
         <span className="font-semibold text-gray-900">{endIndex}</span> trong tổng số{' '}
-        <span className="font-semibold text-gray-900">{totalItems}</span> thuốc
+        <span className="font-semibold text-gray-900">{totalItems}</span> loại thuốc
       </div>
 
       <div className="flex items-center gap-2" >
