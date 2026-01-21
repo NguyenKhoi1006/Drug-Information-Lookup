@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
-import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert } from 'lucide-react';
+import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 interface NavItem {
@@ -14,6 +14,7 @@ const navItems: NavItem[] = [
   { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard, path: ROUTES.OVERVIEW },
   { id: 'catalog', label: 'Danh mục thuốc', icon: Pill, path: ROUTES.CATALOG },
   { id: 'medicine-effects', label: 'Tác dụng thuốc', icon: BriefcaseMedical, path: ROUTES.EFFECTS },
+  { id: 'interact', label: 'Tương tác thuốc', icon: Tablets, path: ROUTES.INTERACT },
   { id: 'warnings', label: 'Lưu ý an toàn', icon: ShieldAlert, path: ROUTES.WARNING },
 ];
 

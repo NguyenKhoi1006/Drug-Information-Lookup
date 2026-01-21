@@ -88,7 +88,6 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
               <Section title="💊 Phân loại" content={drug.classification || 'N/A'} />
               <Section title="👶👨👴 Phù hợp cho" content={drug.suitableFor || 'N/A'} />
               <Section title="🧾 Hướng dẫn sử dụng" content={drug.instructions || 'N/A'} />
-              <Section title="🏭 Nhà sản xuất" content={drug.manufacturer || 'N/A'} />
               <Section title="🚫 Chống chỉ định" content={drug.contraindications || 'N/A'} />
               <Section 
                 title="⚠️ Cảnh báo quan trọng" 

@@ -93,12 +93,11 @@ export default function DrugEffectsPage() {
 
   if (loading) {
     return (
-      <div className="flex h-screen items-center justify-center bg-white">
-        <div className="text-center">
-          <div className="w-12 h-12 border-3 border-emerald-400 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-800 font-medium">Đang tải...</p>
+        <div className="flex flex-col items-center justify-center py-20">
+          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className=" text-lg font-medium">Đang tải dữ liệu...</p>
+          <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
         </div>
-      </div>
     );
   }
 
@@ -186,7 +185,7 @@ export default function DrugEffectsPage() {
             <h1 className="text-3xl font-bold text-slate-900 mb-1">
               {selectedDrug ? selectedDrug.name : 'PK MedLab'}
             </h1>
-            <p className="text-slate-500 text-sm">
+            <p className="text-slate-500 text-[15px]">
               {selectedDrug 
                 ? `Tác dụng lên ${selectedDrug.organRisks.length} cơ quan`
                 : 'Chọn thuốc để xem tác dụng'

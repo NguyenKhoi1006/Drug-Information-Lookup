@@ -133,13 +133,11 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
   // ✅ Loading state
   if (loading) {
     return (
-      <div className="text-center py-12">
-        <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-lg font-medium">Đang tải dữ liệu...</p>
-        <p className="text-slate-500 text-sm mt-2">
-          {connected ? 'Đã kết nối Socket.IO' : 'Đang kết nối...'}
-        </p>
-      </div>
+        <div className="flex flex-col items-center justify-center py-20">
+          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className=" text-lg font-medium">Đang tải dữ liệu...</p>
+          <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
+        </div>
     );
   }
 
