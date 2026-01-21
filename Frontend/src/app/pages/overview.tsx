@@ -87,7 +87,7 @@ export function Overview() {
       {loading && drugs.length === 0 && (
         <div className="flex flex-col items-center justify-center py-20">
           <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className="text-slate-600 text-lg font-medium">Đang tải dữ liệu từ Firestore...</p>
+          <p className=" text-lg font-medium">Đang tải dữ liệu...</p>
           <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
         </div>
       )}

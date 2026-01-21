@@ -141,8 +141,8 @@ export function DrugCatalog() {
     return (
       <div className="text-center py-12">
         <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-gray-500 text-lg">Đang tải dữ liệu...</p>
-        <p className="text-gray-400 text-sm mt-2">
+        <p className="text-lg font-medium">Đang tải dữ liệu...</p>
+        <p className="text-slate-500 text-sm mt-2">
           {connected ? 'Đã kết nối Socket.IO' : 'Đang kết nối...'}
         </p>
       </div>
@@ -180,41 +180,11 @@ export function DrugCatalog() {
 
   return (
     <div>
-      <div></div>
-      <SearchBar
-            value={''}
-            onChange={() => {}}
-          />
+      {/* Header */}
+      <div className="mb-8">
 
-      {/* Categories Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 mt-5">
-        {categories.map(category => (
-          <button
-            key={category.id}
-            onClick={() => setSelectedCategory(category.name)}
-            className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-md transition-all group"
-            style={{borderRadius: "20px"}}
-          >
-            <div className="flex items-center gap-3 mb-3">
-              <span className="text-[32px]">{category.icon}</span>
-              <h3 className="font-bold text-slate-900 group-hover:text-teal-700 text-left">
-                {category.name}
-              </h3>
-            </div>
-
-            <p className="text-[15px] mb-2 text-left flex-1">
-              • {category.description}
-            </p>
-
-            <p className="text-[15px] text-teal-600 font-medium">
-              {category.drugCount} loại thuốc →
-            </p>
-          </button>
-        ))}
-      </div>
-
-                  {/* Info Section */}
-          <div className=" p-6 bg-white rounded-2xl border border-gray-200 w-full h-[350px] text-left mt-5">
+            {/* Info Section */}
+          <div className=" p-6 bg-white rounded-2xl border border-gray-200 w-full h-[350px] text-left mb-5">
             <h1 className=" font-bold text-slate-900 mb-2 ">
               <span><List className="font-bold inline-flex items-center mr-5 w-10 h-10" /></span><span className='text-[30px]'>Danh mục thuốc</span>
             </h1>
@@ -247,6 +217,34 @@ export function DrugCatalog() {
             </div>
           </div>
         </div>
+      </div>
+
+      {/* Categories Grid */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 mt-5">
+        {categories.map(category => (
+          <button
+            key={category.id}
+            onClick={() => setSelectedCategory(category.name)}
+            className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-md transition-all group"
+            style={{borderRadius: "20px"}}
+          >
+            <div className="flex items-center gap-3 mb-3">
+              <span className="text-[32px]">{category.icon}</span>
+              <h3 className="font-bold text-slate-900 group-hover:text-teal-700 text-left">
+                {category.name}
+              </h3>
+            </div>
+
+            <p className="text-[15px] mb-2 text-left flex-1">
+              • {category.description}
+            </p>
+
+            <p className="text-[15px] text-teal-600 font-medium">
+              {category.drugCount} loại thuốc →
+            </p>
+          </button>
+        ))}
+      </div>
 
       
 
