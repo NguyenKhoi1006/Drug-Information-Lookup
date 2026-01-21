@@ -6,21 +6,33 @@ import { List } from 'lucide-react';
 import { SearchBar } from '../components/SearchBar';
 
 // ✅ Import hook để fetch data
-interface Drug {
-  id: string;
-  name: string;
-  classification: string;
-  safetyLevel: 'safe' | 'caution' | 'warning';
-  suitableFor: string;
-  instructions: string;
-  manufacturer: string;
-  contraindications: string;
-  warning: string;
-  ageGroups: ('children' | 'adults' | 'elderly')[];
+export interface Drug {
+  id: string;             // ID duy nhất của thuốc
+  name: string;           // Tên thuốc
+  classification: string; // Nhóm tác dụng hoặc loại thuốc
+  sort: string; // Phân loại dược lý
+  safetyLevel: "safe" | "caution" | "danger"; // Mức độ an toàn
+  suitableFor: string;    // Đối tượng sử dụng (ví dụ: Người lớn, Trẻ em)
+  instructions: string;   // Hướng dẫn sử dụng
+  contraindications: string; // Chống chỉ định
+  warning: string;        // Cảnh báo đặc biệt
+  ageGroups: ("children" | "adults" | "elderly")[]; // Nhóm tuổi phù hợp
+  organRisks: OrganRisk[]; // Rủi ro theo cơ quan
+  interactionTags: string[]; // Các thẻ tương tác thuốc
+}
+
+export interface OrganRisk {
+  organ: string;
+  riskLevel: 'safe' | 'caution' | 'danger';
+  reason: string;
+}
+
+interface DrugCatalogProps {
+  onCategorySelect?: (categoryId: string) => void;
 }
 
 // Mapping icons
-const CLASSIFICATION_ICONS: Record<string, string> = {
+const sort_ICONS: Record<string, string> = {
   'giảm đau': '💊',
   'hạ sốt': '🌡️',
   'giảm đau – hạ sốt': '💊',
@@ -56,52 +68,32 @@ const CLASSIFICATION_ICONS: Record<string, string> = {
   'default': '💊',
 };
 
-function getIconForClassification(classification: string): string {
-  if (!classification) return CLASSIFICATION_ICONS.default;
+function getIconForsort(sort: string): string {
+  if (!sort) return sort_ICONS.default;
   
-  const normalized = classification.toLowerCase().trim();
+  const normalized = sort.toLowerCase().trim();
   
-  if (CLASSIFICATION_ICONS[normalized]) {
-    return CLASSIFICATION_ICONS[normalized];
+  if (sort_ICONS[normalized]) {
+    return sort_ICONS[normalized];
   }
 
-  for (const [key, icon] of Object.entries(CLASSIFICATION_ICONS)) {
+  for (const [key, icon] of Object.entries(sort_ICONS)) {
     if (key === 'default') continue;
     if (normalized.includes(key) || key.includes(normalized)) {
       return icon;
     }
   }
   
-  return CLASSIFICATION_ICONS.default;
+  return sort_ICONS.default;
 }
 
 function getDescription(classification: string): string {
-  const descriptions: Record<string, string> = {
-    'giảm đau': 'Thuốc giảm đau, hạ sốt',
-    'kháng sinh': 'Điều trị nhiễm khuẩn',
-    'kháng nấm': 'Điều trị nhiễm nấm',
-    'azole': 'Thuốc kháng nấm nhóm Azole',
-    'tim mạch': 'Điều trị bệnh tim mạch',
-    'tiêu hóa': 'Điều trị tiêu hóa, dạ dày',
-    'dị ứng': 'Thuốc chống dị ứng',
-    'kháng histamin': 'Thuốc chống dị ứng',
-    'nội tiết': 'Điều trị bệnh nội tiết',
-    'tiểu đường': 'Điều trị tiểu đường',
-    'vitamin': 'Bổ sung vitamin, khoáng chất',
-    'chống viêm': 'Thuốc chống viêm',
-    'nsaid': 'Thuốc chống viêm không steroid',
-  };
-
-  // const normalized = classification.toLowerCase().trim();
+  if (!classification) return 'Không có mô tả cụ thể cho phân loại này.';
   
-  // for (const [key, desc] of Object.entries(descriptions)) {
-  //   if (normalized.includes(key)) return desc;
-  // }
-
-  return `Thuốc ${classification.toLowerCase()}`;
+  return `Thuốc ${classification.toLowerCase()}.`;
 }
 
-export function DrugCatalog() {
+export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
   // ✅ Gọi hook để fetch data ngay trong component
   const { drugs, loading, error, connected } = useRealtimeDrugs();
   const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
@@ -111,26 +103,28 @@ export function DrugCatalog() {
       return [];
     }
 
-    const classificationMap = new Map<string, Drug[]>();
+    const sortMap = new Map<string, Drug[]>();
 
     drugs.forEach(drug => {
-      const classification = drug?.classification?.trim();
+      const sort = drug?.sort?.trim();
       
-      if (!classification) return;
+      if (!sort) return;
 
-      if (!classificationMap.has(classification)) {
-        classificationMap.set(classification, []);
+      if (!sortMap.has(sort)) {
+        sortMap.set(sort, []);
       }
       
-      classificationMap.get(classification)!.push(drug);
+      sortMap.get(sort)!.push(drug);
     });
 
-    return Array.from(classificationMap.entries())
-      .map(([classification, categoryDrugs]) => ({
-        id: classification.toLowerCase().replace(/\s+/g, '-'),
-        name: classification,
-        icon: getIconForClassification(classification),
-        description: getDescription(classification),
+    const clasifMap = new Map<string, Drug[]>();
+
+    return Array.from(sortMap.entries())
+      .map(([sort, categoryDrugs]) => ({
+        id: sort.toLowerCase().replace(/\s+/g, '-'),
+        name: sort,
+        icon: getIconForsort(sort),
+        description: getDescription(categoryDrugs[0].classification),
         drugCount: categoryDrugs.length,
       }))
       .sort((a, b) => b.drugCount - a.drugCount);
@@ -178,6 +172,11 @@ export function DrugCatalog() {
     );
   }
 
+  const handleCategorySelect = (categoryId: string) => {
+    setSelectedCategory(categoryId);
+    onCategorySelect?.(categoryId);
+  };
+
   return (
     <div>
       {/* Header */}
@@ -224,7 +223,7 @@ export function DrugCatalog() {
         {categories.map(category => (
           <button
             key={category.id}
-            onClick={() => setSelectedCategory(category.name)}
+            onClick={() => handleCategorySelect(category.id)}
             className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-md transition-all group"
             style={{borderRadius: "20px"}}
           >

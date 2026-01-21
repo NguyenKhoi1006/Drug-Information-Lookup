@@ -2,7 +2,7 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { ROUTES } from './routes';
 import { Overview } from '../pages/overview';
 import { DrugCatalog } from '../pages/DrugCatalog';
-import { Learning } from '../pages/learning';
+import  DrugEffectsPage from '../pages/Medicine-effects';
 import { SafetyPage } from '../pages/warning';
 import { AuthPage } from "../pages/AuthPage";
 import { useAuth } from '../../contexts/AuthContext';
@@ -46,10 +46,10 @@ export default function AppRouter() {
         } 
       />
       <Route 
-        path="/learning" 
+        path="/medicine-effects" 
         element={
           <ProtectedRoute>
-            <Learning onModuleSelect={(moduleId) => {}} />
+            <DrugEffectsPage />
           </ProtectedRoute>
         } 
       />

@@ -25,8 +25,8 @@ export function Overview() {
       const searchableFields = [
         drug.name,
         drug.classification,
+        drug.sort,
         drug.suitableFor,
-        drug.manufacturer,
         drug.instructions,
         drug.contraindications,
         drug.warning,

@@ -3,18 +3,24 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 
 export interface Drug {
-  id: string;
-  name: string;
-  safetyLevel: 'safe' | 'caution' | 'warning';
-  classification: string;
-  suitableFor: string;
-  instructions: string;
-  manufacturer: string;
-  contraindications: string;
-  warning: string;
-  ageGroups: ('children' | 'adults' | 'elderly')[];
-  createdAt?: any;
-  updatedAt?: any;
+  id: string;             // ID duy nhất của thuốc
+  name: string;           // Tên thuốc
+  sort: string;           // Nhóm tác dụng hoặc loại thuốc
+  classification: string; // Phân loại dược lý
+  safetyLevel: "safe" | "caution" | "danger"; // Mức độ an toàn
+  suitableFor: string;    // Đối tượng sử dụng (ví dụ: Người lớn, Trẻ em)
+  instructions: string;   // Hướng dẫn sử dụng
+  contraindications: string; // Chống chỉ định
+  warning: string;        // Cảnh báo đặc biệt
+  ageGroups: ("children" | "adults" | "elderly")[]; // Nhóm tuổi phù hợp
+  organRisks: OrganRisk[]; // Rủi ro theo cơ quan
+  interactionTags: string[]; // Các thẻ tương tác thuốc
+}
+
+export interface OrganRisk {
+  organ: string;
+  riskLevel: 'safe' | 'caution' | 'danger';
+  reason: string;
 }
 
 // Lấy SOCKET_URL từ environment variable hoặc dùng localhost

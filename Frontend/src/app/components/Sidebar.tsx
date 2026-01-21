@@ -1,18 +1,20 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
+import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 interface NavItem {
   id: string;
   label: string;
-  icon: string;
+  icon: LucideIcon;
   path: string;
 }
 
 const navItems: NavItem[] = [
-  { id: 'overview', label: 'Tổng quan', icon: '📘', path: ROUTES.OVERVIEW },
-  { id: 'catalog', label: 'Danh mục thuốc', icon: '💊', path: ROUTES.CATALOG },
-  { id: 'learning', label: 'Học tập', icon: '📚', path: ROUTES.LEARNING },
-  { id: 'warnings', label: 'Lưu ý an toàn', icon: '⚠️', path: ROUTES.WARNING },
+  { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard, path: ROUTES.OVERVIEW },
+  { id: 'catalog', label: 'Danh mục thuốc', icon: Pill, path: ROUTES.CATALOG },
+  { id: 'medicine-effects', label: 'Tác dụng thuốc', icon: BriefcaseMedical, path: ROUTES.EFFECTS },
+  { id: 'warnings', label: 'Lưu ý an toàn', icon: ShieldAlert, path: ROUTES.WARNING },
 ];
 
 export function Sidebar() {
@@ -22,7 +24,7 @@ export function Sidebar() {
     <aside className="fixed left-0 top-0 h-screen w-65 bg-white border-r flex flex-col">
       {/* Logo */}
       <div className="px-8 py-6 border-b border-gray-200">
-        <h2 className="font-bold" style={{ color: '#04ac0cff' }}>
+        <h2 className="font-bold pl-4" style={{ color: '#04ac0cff', scale: '1.25' }}>
           PK MedLab
         </h2>
       </div>
@@ -31,6 +33,7 @@ export function Sidebar() {
       <nav className="p-2">
         <ul className="space-y-4">
           {navItems.map((item) => {
+            const Icon = item.icon;
             const isActive = location.pathname === item.path;
 
             return (
@@ -49,7 +52,7 @@ export function Sidebar() {
                     }
                   `}
                 >
-                  <span className="text-2xl px-4">{item.icon}</span>
+                  <span className="text-2xl px-4"><Icon /></span>
                   <span
                     style={{ marginLeft: '-50px' }}
                     className={`text-base font-medium whitespace-pre-line ${

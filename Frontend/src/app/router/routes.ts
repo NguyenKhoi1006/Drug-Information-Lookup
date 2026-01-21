@@ -3,6 +3,6 @@ export const ROUTES = {
   AUTHPAGE: "/auth", // Đảm bảo có route này
   OVERVIEW: "/",
   CATALOG: "/catalog",
-  LEARNING: "/learning",
+  EFFECTS: "/medicine-effects",
   WARNING: "/warning",
 } as const;

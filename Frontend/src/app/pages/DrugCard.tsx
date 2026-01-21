@@ -39,7 +39,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
   return (
     <div 
       onClick={onClick}
-      className="w-[500px] h-[500px] bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
+      className="w-[500px] h-auto bg-white rounded-[20px] border border-gray-200 p-4 flex flex-col cursor-pointer hover:shadow-lg transition-shadow"
     >
       {/* Header */}
       <div className="flex items-start justify-between mb-4">
@@ -78,6 +78,9 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
 
       {/* Info List */}
       <div className="flex-1 space-y-5">
+         <p className="text-[15px]">
+          <span className="font-bold">💊 Danh mục:</span> <span>{drug.sort || 'N/A'}</span>
+        </p>
         <p className="text-[15px]">
           <span className="font-bold">💊 Phân loại:</span> <span>{drug.classification || 'N/A'}</span>
         </p>
