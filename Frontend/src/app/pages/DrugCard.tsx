@@ -88,9 +88,6 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
           <span className="font-bold">🧾 Hướng dẫn:</span> {drug.instructions || 'N/A'}
         </p>
         <p className="text-[15px]">
-          <span className="font-bold">🏭 Nhà sản xuất:</span> {drug.manufacturer || 'N/A'}
-        </p>
-        <p className="text-[15px]">
           <span className="font-bold">🚫 Không dùng khi:</span> {drug.contraindications || 'N/A'}
         </p>
         <p className="text-[15px] font-bold">

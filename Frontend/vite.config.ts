@@ -17,8 +17,10 @@ export default defineConfig({
     },
   },
   server: {
-    host: '0.0.0.0', // Cho phép truy cập từ mọi IP trong mạng
-    port: 5173,
+    host: true,
     strictPort: false,
+    allowedHosts: [
+      'nguyendinhkhoi.id.vn'
+    ]
   },
 })

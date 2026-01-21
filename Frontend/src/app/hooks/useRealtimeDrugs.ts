@@ -18,7 +18,7 @@ export interface Drug {
 }
 
 // Lấy SOCKET_URL từ environment variable hoặc dùng localhost
-const SOCKET_URL = 'https://array-pants-contrary-phillips.trycloudflare.com';
+const SOCKET_URL = 'https://nguyendinhkhoi.id.vn';
 
 // Singleton socket instance
 let socketInstance: Socket | null = null;
@@ -229,7 +229,7 @@ export function useRealtimeDrugsByAge(ageGroup: 'children' | 'adults' | 'elderly
 }
 
 // ==================== Hook: API calls (CRUD operations) ====================
-const API_URL = 'https://array-pants-contrary-phillips.trycloudflare.com/api';
+const API_URL = 'https://nguyendinhkhoi.id.vn/api';
 
 export function useDrugMutations() {
   const [loading, setLoading] = useState(false);
