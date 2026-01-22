@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
-import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets } from 'lucide-react';
+import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 
 interface NavItem {
@@ -12,6 +12,7 @@ interface NavItem {
 
 const navItems: NavItem[] = [
   { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard, path: ROUTES.OVERVIEW },
+  { id: 'search', label: 'Tra cứu thuốc', icon: Search, path: ROUTES.SEARCH },
   { id: 'catalog', label: 'Danh mục thuốc', icon: Pill, path: ROUTES.CATALOG },
   { id: 'medicine-effects', label: 'Tác dụng thuốc', icon: BriefcaseMedical, path: ROUTES.EFFECTS },
   { id: 'interact', label: 'Tương tác thuốc', icon: Tablets, path: ROUTES.INTERACT },
@@ -24,7 +25,7 @@ export function Sidebar() {
   return (
     <aside className="fixed left-0 top-0 h-screen w-65 bg-white border-r flex flex-col">
       {/* Logo */}
-      <div className="px-8 py-6 border-b border-gray-200">
+      <div className="px-8 py-6 border-gray-200 mt-12">
         <h2 className="font-bold pl-4" style={{ color: '#04ac0cff', scale: '1.25' }}>
           PK MedLab
         </h2>

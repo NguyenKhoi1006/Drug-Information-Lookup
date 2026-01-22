@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { ROUTES } from "../router/routes";
 import { Mail, Settings2, UserPen, MessageCircleQuestion, LogOut } from "lucide-react";
@@ -10,6 +10,39 @@ interface HeaderProps {
   userAvatar?: string;
   onLoginClick?: () => void;
 }
+
+interface PageInfo {
+  title: string;
+  description: string;
+}
+
+const pageTitles: Record<string, { title: string; description: string }> = {
+  '/': {
+    title: 'Tổng Quan',
+    description: 'Chào mừng bạn đến với PK MedLab - Hệ thống tra cứu thông tin thuốc toàn diện',
+  },
+    '/search': {
+    title: 'Tìm kiếm thuốc',
+    description: 'Dữ liệu phục vụ học tập – không dùng cho chẩn đoán y khoa',
+  },
+  '/catalog': {
+    title: 'Danh mục thuốc',
+    description: 'Khám phá danh mục đầy đủ các loại thuốc được phân loại',
+  },
+  '/medicine-effects': {
+    title: 'Tra cứu thông tin tác dụng thuốc',
+    description: 'Xem tác dụng của thuốc lên các cơ quan cơ thể',
+  },
+  '/interact': {
+    title: 'Tra cứu thông tin tương tác thuốc',
+    description: 'Tìm hiểu về các tương tác thuốc quan trọng',
+  },
+  '/warnings': {
+    title: 'Lưu ý an toàn',
+    description: 'Những điều quan trọng cần biết để sử dụng thuốc an toàn và hiệu quả',
+  },
+};
+
 
 export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderProps) {
   const [showDropdown, setShowDropdown] = useState(false);
@@ -39,13 +72,21 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
     }
   };
 
+  const location = useLocation();
+  const currentPage = pageTitles[location.pathname] || '';
+
   return (
-     <header className="bg-white border-b border-[#E5E7EB] ml-[260px]">
-      <div className="h-[94px] px-10 flex items-center justify-between">
-        {/* Page title */}
-        <h2 className="text-[20px] font-semibold text-[#0F172A]">
-          TRA CỨU THÔNG TIN THUỐC
-        </h2>
+     <header className="bg-white border-b border-gray-200 ml-[260px]">
+      <div className="h-[100px] px-10 flex items-center justify-between">
+        {/* Left - Title and Description */}
+        <div className="flex-1">
+          <h3 className="text-[20px] font-semibold mt-4">
+            {currentPage.title}
+          </h3>
+          <p className="text-[15px] text-slate-500 mt-2">
+            {currentPage.description}
+          </p>
+        </div>
 
         <div className="flex items-center gap-4">
 

@@ -1,6 +1,7 @@
 import { Routes, Route, Navigate } from 'react-router-dom';
 import { ROUTES } from './routes';
-import { Overview } from '../pages/overview';
+import { OverviewSection } from '../pages/overview';
+import { Search } from '../pages/search';
 import { DrugCatalog } from '../pages/DrugCatalog';
 import  DrugEffectsPage from '../pages/Medicine-effects';
 import { SafetyPage } from '../pages/warning';
@@ -33,9 +34,21 @@ export default function AppRouter() {
         path="/" 
         element={
           <ProtectedRoute>
-            <Overview />
+            <OverviewSection 
+            onNavigate={() => {}}
+            medicationCount={0} />
           </ProtectedRoute>
         } 
+      />
+
+      <Route 
+        path="/search" 
+        element={
+          <ProtectedRoute>
+            <Search />
+          </ProtectedRoute>
+        } 
+
       />
       <Route 
         path="/catalog" 
@@ -44,6 +57,7 @@ export default function AppRouter() {
             <DrugCatalog onCategorySelect={(categoryId) => {}} />
           </ProtectedRoute>
         } 
+
       />
       <Route 
         path="/medicine-effects" 
@@ -53,8 +67,9 @@ export default function AppRouter() {
           </ProtectedRoute>
         } 
       />
+
       <Route 
-        path="/warning" 
+        path="/warnings" 
         element={
           <ProtectedRoute>
             <SafetyPage onWarningSelect={(warningId) => {}} />

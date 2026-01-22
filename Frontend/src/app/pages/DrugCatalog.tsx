@@ -1,5 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useRealtimeDrugs } from '../hooks/useRealtimeDrugs';
+import { usePagination } from '../hooks/usePagination';
 import { Pagination } from '../components/Pagination';
 import { ScrollToTop, ScrollToTopButton } from '../components/ScrollToTop';
 import { List } from 'lucide-react';
@@ -130,6 +131,24 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
       .sort((a, b) => b.drugCount - a.drugCount);
   }, [drugs]);
 
+  // Pagination
+    const {
+      currentPage,     
+      totalPages,
+      currentItems,
+      goToPage,
+      nextPage,
+      prevPage,
+      canGoNext,
+      canGoPrev,
+      startIndex,
+      endIndex,
+      totalItems,
+      } = usePagination({
+        items: categories,
+        itemsPerPage: 9, // 3x3 grid
+      });
+
   // ✅ Loading state
   if (loading) {
     return (
@@ -175,6 +194,8 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
     onCategorySelect?.(categoryId);
   };
 
+
+
   return (
     <div>
       {/* Header */}
@@ -218,7 +239,7 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
 
       {/* Categories Grid */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 mt-5">
-        {categories.map(category => (
+        {currentItems.map(category => (
           <button
             key={category.id}
             onClick={() => handleCategorySelect(category.id)}
@@ -243,7 +264,27 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
         ))}
       </div>
 
-      
+            {/* Auto scroll to top khi chuyển trang */}
+            <ScrollToTop currentPage={currentPage} />
+            
+            {/* Scroll to top button */}
+            <ScrollToTopButton />
+
+            {/* Pagination */}
+          {categories.length > 0 && (
+            <Pagination
+              currentPage={currentPage}
+              totalPages={totalPages}
+              onPageChange={goToPage}
+              onPrevious={prevPage}
+              onNext={nextPage}
+              canGoPrev={canGoPrev}
+              canGoNext={canGoNext}
+              startIndex={startIndex}
+              endIndex={endIndex}
+              totalItems={totalItems}
+            />
+          )}
 
       {/* Selected Category Modal (optional) */}
       {selectedCategory && (

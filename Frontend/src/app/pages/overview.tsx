@@ -1,177 +1,207 @@
-// components/Overview.tsx
-import { useState, useMemo } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { useRealtimeDrugs } from '../hooks/useRealtimeDrugs';
-import { usePagination } from '../hooks/usePagination';
-import { SearchBar } from '../components/SearchBar';
-import { AgeFilter } from './AgeFilter';
-import { DrugCard } from './DrugCard';
-import { DrugDetailModal } from './DrugDetailModal';
-import { Pagination } from '../components/Pagination';
-import { ScrollToTop, ScrollToTopButton } from '../components/ScrollToTop';
-import { searchVietnamese, removeVietnameseTones } from '../utils/searchVNUtils';
+import { ROUTES } from '../router/routes';
 
-export function Overview() {
-  const [searchQuery, setSearchQuery] = useState('');
-  const [ageFilter, setAgeFilter] = useState<'children' | 'adults' | 'elderly' | 'all'>('all');
-  const [selectedDrugId, setSelectedDrugId] = useState<string | null>(null);
+interface OverviewSectionProps {
+  medicationCount: number;
+  onNavigate: (section: string) => void;
+}
 
-  // Lấy data realtime từ Firestore
-  const { drugs, loading, error, connected, refetch } = useRealtimeDrugs();
-
-  // Filter drugs dựa trên search và age (useMemo để tối ưu performance)
-  const filteredDrugs = useMemo(() => {
-    return drugs.filter((drug) => {
-      // Tất cả các fields để search
-      const searchableFields = [
-        drug.name,
-        drug.classification,
-        drug.sort,
-        drug.suitableFor,
-        drug.instructions,
-        drug.contraindications,
-        drug.warning,
-      ].filter(field => typeof field === 'string');
-      
-      // Join tất cả fields thành 1 string
-      const searchableText = searchableFields.join(' ');
-      
-      // Vietnamese search (hỗ trợ không dấu)
-      // Ví dụ: "thuoc cum" tìm được "Thuốc cúm"
-      const matchesSearch = searchVietnamese(searchableText, searchQuery);
-      
-      // Age filter
-      const matchesAge = ageFilter === 'all' 
-        ? true 
-        : (drug.ageGroups && Array.isArray(drug.ageGroups) 
-            ? drug.ageGroups.includes(ageFilter)
-            : true);
-      
-      return matchesSearch && matchesAge;
-    });
-  }, [drugs, searchQuery, ageFilter]);
-
-  // Pagination
-  const {
-    currentPage,
-    totalPages,
-    currentItems,
-    goToPage,
-    nextPage,
-    prevPage,
-    canGoNext,
-    canGoPrev,
-    startIndex,
-    endIndex,
-    totalItems,
-  } = usePagination({
-    items: filteredDrugs,
-    itemsPerPage: 9, // 3x3 grid
-  });
+export function OverviewSection({ medicationCount, onNavigate }: OverviewSectionProps) {
+  const navigate = useNavigate();
+  const { drugs } = useRealtimeDrugs();
+  const drugDatabaseCount = drugs.length;
 
   return (
-    <>
-      {/* Auto scroll to top khi chuyển trang */}
-      <ScrollToTop currentPage={currentPage} />
-      
-      {/* Scroll to top button */}
-      <ScrollToTopButton />
-      
-
-      {/* Search and Filter Section */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-8 sm:mb-12">
-        <SearchBar value={searchQuery} onChange={setSearchQuery} />
-        <AgeFilter selected={ageFilter} onChange={setAgeFilter} />
+    <div className="max-w-8xl">
+      {/* Welcome Card */}
+      <div className="mb-8 p-8 bg-gradient-to-br from-[#E0FDFA] to-[#CCFBF1] rounded-3xl border border-[#99F6E4]">
+        <div className="flex items-start gap-6">
+          <div className="text-6xl">👨‍⚕️</div>
+          <div className="flex-1">
+            <h2 className="text-2xl font-bold text-[#0F766E] mb-3">
+              Chào mừng bạn đến với PK MedLab
+            </h2>
+            <p className="text-[#0F766E] mb-4 leading-relaxed">
+              Hệ thống tra cứu thông tin thuốc dành cho sinh viên dược và các bạn yêu thích y dược học. <br></br>
+              Dữ liệu được tổng hợp từ các nguồn đáng tin cậy, phục vụ mục đích học tập và tham khảo.
+            </p>
+            <div className="flex gap-3">
+              <button
+                onClick={() => navigate(ROUTES.SEARCH)}
+                className="px-6 py-2.5 bg-[#16A34A] hover:bg-[#15803D] text-white font-semibold transition-colors"
+                style={{borderRadius: '20px'}}
+              >
+                Bắt đầu tra cứu
+              </button>
+              <button
+                onClick={() => navigate(ROUTES.WARNING)}
+                className="px-6 py-2.5 bg-white hover:bg-gray-50 text-[#0F766E] border border-[#99F6E4] font-semibold transition-colors"
+                style={{borderRadius: '20px'}}
+              >
+                Xem lưu ý an toàn
+              </button>
+            </div>
+          </div>
+        </div>
       </div>
 
-      {/* Loading State */}
-      {loading && drugs.length === 0 && (
-        <div className="flex flex-col items-center justify-center py-20">
-          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className=" text-lg font-medium">Đang tải dữ liệu...</p>
-          <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
+      {/* Stats Grid */}
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-5 mb-8">
+        {/* Medication Count */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div className="w-12 h-12 bg-[#FEF3C7] rounded-xl flex items-center justify-center text-2xl">
+              💊
+            </div>
+            <div className="text-3xl font-bold text-[#F97316]">
+              {medicationCount}
+            </div>
+          </div>
+          <h3 className="font-semibold text-[#0F172A] mb-1">
+            Thuốc đang sử dụng
+          </h3>
+          <p className="text-sm text-[#64748B]">
+            Số lượng thuốc trong danh sách của bạn
+          </p>
+          {medicationCount > 0 && (
+            <button
+              onClick={() => onNavigate('medications')}
+              className="mt-4 text-sm text-[#14B8A6] hover:text-[#0F766E] font-semibold"
+            >
+              Xem danh sách →
+            </button>
+          )}
         </div>
-      )}
 
-      {/* Error State */}
-      {error && (
-        <div className="bg-red-50 border-2 border-red-200 rounded-2xl p-8 text-center">
-          <div className="text-5xl mb-4">⚠️</div>
-          <h3 className="text-xl font-bold text-red-900 mb-2">Không thể tải dữ liệu</h3>
-          <p className="text-red-700 mb-6">{error}</p>
+        {/* Drug Database */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div className="w-12 h-12 bg-[#DBEAFE] rounded-xl flex items-center justify-center text-2xl">
+              📚
+            </div>
+            <div className="text-3xl font-bold text-[#3B82F6]">
+              {drugDatabaseCount}
+            </div>
+          </div>
+          <h3 className="font-semibold text-[#0F172A] mb-1">
+            Thuốc trong cơ sở dữ liệu
+          </h3>
+          <p className="text-sm text-[#64748B]">
+            Thông tin chi tiết về các loại thuốc phổ biến
+          </p>
           <button
-            onClick={refetch}
-            className="px-6 py-3 bg-red-600 text-white font-medium rounded-xl hover:bg-red-700 transition-colors"
+            onClick={() => navigate(ROUTES.SEARCH)}
+            className="mt-4 text-sm text-[#14B8A6] hover:text-[#0F766E] font-semibold"
           >
-            Thử lại
+            Tra cứu ngay →
           </button>
         </div>
-      )}
 
-      {/* Drug Cards Grid */}
-      {!loading && !error && (
-        <>
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4 sm:gap-5 justify-items-center">
-            {currentItems.map((drug) => (
-              <DrugCard 
-                key={drug.id} 
-                drug={drug} 
-                onClick={() => setSelectedDrugId(drug.id)}
-              />
-            ))}
-          </div>
-
-          {/* Empty State */}
-          {filteredDrugs.length === 0 && drugs.length > 0 && (
-            <div className="col-span-full w-full text-center py-12 sm:py-20">
-              <div className="text-4xl sm:text-6xl mb-4 sm:mb-6">🔍</div>
-              <h3 className="text-lg sm:text-xl font-bold text-slate-800 mb-2">
-                Không tìm thấy thuốc phù hợp
-              </h3>
-              <p className="text-sm sm:text-base text-slate-500 mb-4 sm:mb-6">
-                Thử thay đổi bộ lọc hoặc từ khóa tìm kiếm
-              </p>
-              <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4">
-                <button
-                  onClick={() => setSearchQuery('')}
-                  className="w-full sm:w-auto px-4 py-2 bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
-                  style={{borderRadius: '20px'}}
-                >
-                  Xóa tìm kiếm
-                </button>
-                <button
-                  onClick={() => setAgeFilter('all')}
-                  className="w-full sm:w-auto px-4 py-2 bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors"
-                  style={{borderRadius: '20px'}}
-                >
-                  Reset bộ lọc
-                </button>
-              </div>
+        {/* Safety Notes */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="flex items-start justify-between mb-4">
+            <div className="w-12 h-12 bg-[#FEE2E2] rounded-xl flex items-center justify-center text-2xl">
+              ⚠️
             </div>
-          )}
+            <div className="text-3xl font-bold text-[#DC2626]">
+              10
+            </div>
+          </div>
+          <h3 className="font-semibold text-[#0F172A] mb-1">
+            Lưu ý an toàn
+          </h3>
+          <p className="text-sm text-[#64748B]">
+            Những điều cần biết khi sử dụng thuốc
+          </p>
+          <button
+            onClick={() => navigate(ROUTES.WARNING)}
+            className="mt-4 text-sm text-[#14B8A6] hover:text-[#0F766E] font-semibold"
+          >
+            Tìm hiểu thêm →
+          </button>
+        </div>
+      </div>
 
-          {/* Pagination */}
-          {filteredDrugs.length > 0 && (
-            <Pagination
-              currentPage={currentPage}
-              totalPages={totalPages}
-              onPageChange={goToPage}
-              onPrevious={prevPage}
-              onNext={nextPage}
-              canGoPrev={canGoPrev}
-              canGoNext={canGoNext}
-              startIndex={startIndex}
-              endIndex={endIndex}
-              totalItems={totalItems}
-            />
-          )}
-        </>
-      )}
+      {/* Quick Access Features */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+        {/* Drug Lookup Feature */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="flex items-start gap-4 mb-4">
+            <div className="text-4xl">🔍</div>
+            <div>
+              <h3 className="font-bold text-[#0F172A] mb-2">
+                Tra cứu thông tin thuốc
+              </h3>
+              <p className="text-sm text-[#64748B] mb-4">
+                Tìm kiếm thông tin chi tiết về thuốc bao gồm liều dùng, tác dụng phụ, 
+                chống chỉ định, và tương tác thuốc.
+              </p>
+            </div>
+          </div>
+          <ul className="space-y-2 mb-4">
+            <li className="flex items-start gap-2 text-sm text-[#64748B]">
+              <span className="text-[#16A34A] mt-0.5">✓</span>
+              <span>Tìm kiếm theo tên thuốc hoặc triệu chứng</span>
+            </li>
+            <li className="flex items-start gap-2 text-sm text-[#64748B]">
+              <span className="text-[#16A34A] mt-0.5">✓</span>
+              <span>Lọc theo độ tuổi phù hợp</span>
+            </li>
+            <li className="flex items-start gap-2 text-sm text-[#64748B]">
+              <span className="text-[#16A34A] mt-0.5">✓</span>
+              <span>Xem thông tin chi tiết và cảnh báo</span>
+            </li>
+          </ul>
+        </div>
 
-      {/* Drug Detail Modal */}
-      <DrugDetailModal 
-        drugId={selectedDrugId} 
-        onClose={() => setSelectedDrugId(null)} 
-      />
-    </>
+        {/* Medication Tracker */}
+        <div className="bg-white border border-[#E5E7EB] rounded-2xl p-6">
+          <div className="flex items-start gap-4 mb-4">
+            <div className="text-4xl">📝</div>
+            <div>
+              <h3 className="font-bold text-[#0F172A] mb-2">
+                Quản lý thuốc đang dùng
+              </h3>
+              <p className="text-sm text-[#64748B] mb-4">
+                Theo dõi danh sách các loại thuốc bạn đang sử dụng và kiểm tra 
+                tương tác thuốc nguy hiểm.
+              </p>
+            </div>
+          </div>
+          <ul className="space-y-2 mb-4">
+            <li className="flex items-start gap-2 text-sm text-[#64748B]">
+              <span className="text-[#16A34A] mt-0.5">✓</span>
+              <span>Lưu danh sách thuốc đang dùng</span>
+            </li>
+            <li className="flex items-start gap-2 text-sm text-[#64748B]">
+              <span className="text-[#16A34A] mt-0.5">✓</span>
+              <span>Cảnh báo về mức độ an toàn</span>
+            </li>
+            <li className="flex items-start gap-2 text-sm text-[#64748B]">
+              <span className="text-[#16A34A] mt-0.5">✓</span>
+              <span>Dễ dàng quản lý và cập nhật</span>
+            </li>
+          </ul>
+        </div>
+      </div>
+
+      {/* Disclaimer */}
+      <div className="mt-8 p-6 bg-yellow-50 border border-yellow-200 rounded-2xl">
+        <div className="flex items-start gap-4">
+          <div className="text-3xl">⚠️</div>
+          <div>
+            <h3 className="font-bold text-yellow-900 mb-2">
+              Lưu ý quan trọng
+            </h3>
+            <p className="text-sm text-yellow-800">
+              Thông tin trên hệ thống này chỉ mang tính chất tham khảo cho mục đích học tập. 
+              Không tự ý điều trị. Luôn tham khảo ý kiến bác sĩ hoặc dược sĩ trước khi sử dụng 
+              bất kỳ loại thuốc nào.
+            </p>
+          </div>
+        </div>
+      </div>
+    </div>
   );
 }

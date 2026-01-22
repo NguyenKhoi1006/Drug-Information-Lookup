@@ -6,6 +6,7 @@ import { Header } from "./components/Header";
 import { useAuth } from "../contexts/AuthContext";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
+import { OverviewSection } from "./pages/overview";
 
 export default function App() {
   const { currentUser } = useAuth();
