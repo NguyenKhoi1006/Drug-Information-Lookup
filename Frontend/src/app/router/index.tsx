@@ -4,6 +4,7 @@ import { OverviewSection } from '../pages/overview';
 import { Search } from '../pages/search';
 import { DrugCatalog } from '../pages/DrugCatalog';
 import  DrugEffectsPage from '../pages/Medicine-effects';
+import DrugInteractionPage from '../pages/Interact';
 import { SafetyPage } from '../pages/warning';
 import { AuthPage } from "../pages/AuthPage";
 import { useAuth } from '../../contexts/AuthContext';
@@ -64,6 +65,15 @@ export default function AppRouter() {
         element={
           <ProtectedRoute>
             <DrugEffectsPage />
+          </ProtectedRoute>
+        } 
+      />
+
+      <Route 
+        path="/interact" 
+        element={
+          <ProtectedRoute>
+            <DrugInteractionPage />
           </ProtectedRoute>
         } 
       />
