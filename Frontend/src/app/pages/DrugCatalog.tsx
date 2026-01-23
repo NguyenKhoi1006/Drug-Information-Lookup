@@ -238,12 +238,12 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
       </div>
 
       {/* Categories Grid */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 mt-5">
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-3 gap-4 sm:gap-6 mt-5 ">
         {currentItems.map(category => (
           <button
             key={category.id}
             onClick={() => handleCategorySelect(category.id)}
-            className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-md transition-all group"
+            className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-2xl hover:-translate-y-1 transition-transform duration-200 group"
             style={{borderRadius: "20px"}}
           >
             <div className="flex items-center gap-3 mb-3">
@@ -285,6 +285,8 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
               totalItems={totalItems}
             />
           )}
+
+          
 
       {/* Selected Category Modal (optional) */}
       {selectedCategory && (

@@ -1,147 +1,286 @@
-interface SafetyWarning {
-  id: string;
-  title: string;
-  icon: string;
-  description: string;
-  keyPoints: string[];
-}
+import React, { useState } from 'react';
+import {
+  AlertTriangle,
+  AlertCircle,
+  Clock,
+  Info,
+  CheckCircle2,
+  XCircle,
+  Droplets,
+  Sun,
+  Moon,
+  Refrigerator,
+  Phone,
+  Shield,
+  Stethoscope,
+} from 'lucide-react';
 
-interface SafetyPageProps {
-  onWarningSelect: (warningId: string) => void;
-}
+export default function SafetyPage() {
+  const storageGuidelines = [
+    {
+      icon: Sun,
+      title: 'Nhiệt độ phòng (15-25°C)',
+      examples: ['Viên nén thông thường', 'Viên nang', 'Siro đã mở'],
+      notes: 'Nơi khô ráo, thoáng mát, tránh ánh sáng trực tiếp',
+    },
+    {
+      icon: Refrigerator,
+      title: 'Tủ lạnh (2-8°C)',
+      examples: ['Insulin', 'Vaccine', 'Một số kháng sinh hỗn dịch'],
+      notes: 'Không để cạnh ngăn đá, không để đông đá',
+    },
+    {
+      icon: Moon,
+      title: 'Tránh ánh sáng',
+      examples: ['Nitroglycerine', 'Vitamin', 'Một số thuốc nhỏ mắt'],
+      notes: 'Để trong lọ/hộp kín màu nâu hoặc hộp carton',
+    },
+    {
+      icon: Droplets,
+      title: 'Tránh ẩm',
+      examples: ['Viên sủi', 'Thuốc đặt âm đạo', 'Thuốc ngậm dưới lưỡi'],
+      notes: 'Không bảo quản trong phòng tắm',
+    },
+  ];
 
-export function SafetyPage({ onWarningSelect }: SafetyPageProps) {
-  const warnings: SafetyWarning[] = [
+  const emergencySigns = [
     {
-      id: 'combination',
-      title: 'Không tự ý phối hợp thuốc',
-      icon: '⚠️',
-      description: 'Tương tác giữa các loại thuốc có thể gây nguy hiểm',
-      keyPoints: [
-        'Luôn hỏi bác sĩ/dược sĩ trước khi dùng nhiều thuốc',
-        'Ghi chép đầy đủ danh sách thuốc đang sử dụng',
-        'Cảnh giác với thực phẩm chức năng và thuốc',
+      icon: AlertTriangle,
+      level: 'Khẩn cấp - Gọi 115 ngay',
+      color: 'red',
+      signs: [
+        'Khó thở, tím tái, sưng môi/lưỡi/họng',
+        'Đau ngực dữ dội, lan ra vai/hàm',
+        'Co giật, mất ý thức',
+        'Chảy máu không cầm được',
+        'Phản ứng dị ứng nặng (phù Quincke)',
       ],
     },
     {
-      id: 'pregnancy',
-      title: 'Phụ nữ mang thai',
-      icon: '🤰',
-      description: 'Nhiều loại thuốc có thể ảnh hưởng đến thai nhi',
-      keyPoints: [
-        'Tránh tự ý dùng thuốc khi mang thai',
-        'Thông báo cho bác sĩ nếu đang mang thai hoặc cho con bú',
-        'Chỉ dùng thuốc khi lợi ích vượt trội rủi ro',
+      icon: AlertCircle,
+      level: 'Cần gặp bác sĩ trong 24h',
+      color: 'orange',
+      signs: [
+        'Phát ban lan rộng, ngứa nhiều',
+        'Buồn nôn/nôn kéo dài, không ăn uống được',
+        'Tiêu chảy nước >6 lần/ngày',
+        'Chóng mặt, ngất, tim đập nhanh bất thường',
+        'Vàng da, vàng mắt, nước tiểu sẫm màu',
       ],
     },
     {
-      id: 'elderly',
-      title: 'Người cao tuổi',
-      icon: '👴',
-      description: 'Cần điều chỉnh liều lượng và theo dõi chặt chẽ',
-      keyPoints: [
-        'Chức năng gan, thận giảm → cần giảm liều',
-        'Dễ bị tác dụng phụ hơn người trẻ',
-        'Theo dõi sát tương tác thuốc',
-      ],
-    },
-    {
-      id: 'storage',
-      title: 'Bảo quản thuốc',
-      icon: '🧊',
-      description: 'Bảo quản không đúng cách làm giảm hiệu quả thuốc',
-      keyPoints: [
-        'Tránh ánh sáng, nhiệt độ cao, độ ẩm',
-        'Để xa tầm tay trẻ em',
-        'Kiểm tra hạn sử dụng thường xuyên',
+      icon: Info,
+      level: 'Tư vấn dược sĩ',
+      color: 'blue',
+      signs: [
+        'Tác dụng phụ nhẹ, chưa biết có cần ngừng thuốc',
+        'Muốn thay đổi giờ uống thuốc',
+        'Quên uống thuốc, không biết xử lý',
+        'Cần tư vấn bảo quản, sử dụng thuốc',
       ],
     },
   ];
 
+
   return (
-    <div>
-      <div className="mb-6 p-6 bg-orange-50 w-3xl rounded-2xl border border-orange-200">
-        <div className="flex items-start gap-3">
-          <span className="text-[32px]">⚠️</span>
-          <div>
-            <h3 className="font-semibold text-orange-900 mb-2">
-              Lưu ý an toàn khi sử dụng thuốc
-            </h3>
-            <p className="text-[15px] text-orange-800">
-              Sử dụng thuốc không đúng cách có thể gây nguy hiểm cho sức khỏe. <br/>
-              Vui lòng đọc kỹ các cảnh báo dưới đây.
-            </p>
-          </div>
-        </div>
-      </div>
-
-      <div className="grid grid-cols-3 gap-10 w-10xl">
-        {warnings.map((warning) => (
-          <button
-            key={warning.id}
-            onClick={() => onWarningSelect(warning.id)}
-            style={{borderRadius: '20px'}}
-            className="min-h-[140px] bg-amber-50 p-6 flex flex-col items-start hover:bg-amber-100 hover:shadow-md transition-all text-left group border border-amber-200"
-          >
-            <div className="flex items-start gap-3 mb-3 w-full">
-              <span className="text-[28px]">{warning.icon}</span>
-              <h3 className="font-semibold text-slate-900 group-hover:text-amber-700 transition-colors flex-1">
-                {warning.title}
-              </h3>
+    <div className="min-h-screen p-4 md:p-8">
+      <div className="max-w-7xl mx-auto space-y-6">
+        {/* Disclaimer */}
+        <div className="bg-gradient-to-r from-amber-50 to-orange-50 rounded-2xl shadow-lg p-6 md:p-8 border-l-4 border-amber-500">
+          <div className="flex items-start gap-4">
+            <div className="p-3 bg-amber-100 rounded-xl">
+              <AlertCircle className="w-6 h-6 text-amber-600" />
             </div>
-            <p className="text-[20px] text-slate-700 font-medium mb-3">
-              {warning.description}
-            </p>
-            <ul className="space-y-1 mb-3">
-              {warning.keyPoints.map((point, index) => (
-                <li key={index} className="text-[14px] text-slate-600 flex items-start">
-                  <span className="mr-2 text-amber-600">•</span>
-                  <span>{point}</span>
-                </li>
-              ))}
+            <div className="flex-1">
+              <h3 className="text-xl font-bold text-amber-900 mb-3">Lưu Ý Quan Trọng</h3>
+              <div className="space-y-2 text-amber-800">
+                <p className="flex items-start gap-2">
+                  <Info className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                  <span>Thông tin trong trang này chỉ mang tính chất <strong>giáo dục và tham khảo</strong> cho sinh viên dược và người học.</span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <XCircle className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                  <span><strong>KHÔNG</strong> sử dụng để tự chẩn đoán hoặc tự điều trị bệnh mà chưa có chỉ định của bác sĩ.</span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <Stethoscope className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                  <span>Khi có bất kỳ vấn đề sức khỏe nào, hãy <strong>luôn tham khảo ý kiến</strong> của bác sĩ hoặc dược sĩ có chứng chỉ hành nghề.</span>
+                </p>
+                <p className="flex items-start gap-2">
+                  <Phone className="w-5 h-5 mt-0.5 flex-shrink-0" />
+                  <span>Trong trường hợp khẩn cấp, gọi ngay <strong>115</strong> hoặc đến cơ sở y tế gần nhất.</span>
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* General Safety Tips */}
+        <div className="grid md:grid-cols-3 gap-6">
+          <div className="bg-gradient-to-br from-green-50 to-emerald-50 rounded-2xl shadow-lg p-6 border-2 border-green-200">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 bg-green-100 rounded-lg">
+                <CheckCircle2 className="w-5 h-5 text-green-600" />
+              </div>
+              <h3 className="font-bold text-gray-800">Trước khi dùng thuốc</h3>
+            </div>
+            <ul className="space-y-2">
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-green-600 font-bold">✓</span>
+                <span>Đọc kỹ tờ hướng dẫn sử dụng</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-green-600 font-bold">✓</span>
+                <span>Kiểm tra hạn sử dụng và bao bì</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-green-600 font-bold">✓</span>
+                <span>Thông báo dược sĩ/bác sĩ về thuốc đang dùng</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-green-600 font-bold">✓</span>
+                <span>Hỏi rõ cách dùng, liều lượng, thời gian</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-green-600 font-bold">✓</span>
+                <span>Báo tiền sử dị ứng thuốc (nếu có)</span>
+              </li>
             </ul>
-            <span className="text-[15px] text-amber-700 font-medium mt-auto">
-              Xem chi tiết →
-            </span>
-          </button>
-        ))}
-      </div>
+          </div>
 
-      {/* Emergency Contact */}
-      <div className="mt-10 grid grid-cols-3 gap-5 w-10xl">
-        <div className="p-6 bg-red-50 rounded-2xl border border-red-200">
-          <h3 className="font-semibold text-red-900 mb-3">
-            🚨 Trường hợp khẩn cấp
-          </h3>
-          <p className="text-[15px] text-red-800 mb-3">
-            Nếu nghi ngờ ngộ độc hoặc phản ứng nghiêm trọng, gọi ngay:
-          </p>
-          <div className="space-y-2">
-            <p className="text-[16px] font-bold text-red-900">
-              📞 115 - Cấp cứu
-            </p>
-            <p className="text-[16px] font-bold text-red-900">
-              📞 114 - Trung tâm chống độc
-            </p>
+          <div className="bg-gradient-to-br from-blue-50 to-cyan-50 rounded-2xl shadow-lg p-6 border-2 border-blue-200">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 bg-blue-100 rounded-lg">
+                <Clock className="w-5 h-5 text-blue-600" />
+              </div>
+              <h3 className="font-bold text-gray-800">Trong khi điều trị</h3>
+            </div>
+            <ul className="space-y-2">
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-blue-600 font-bold">✓</span>
+                <span>Uống đúng giờ, đủ liều theo chỉ định</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-blue-600 font-bold">✓</span>
+                <span>Không tự ý tăng/giảm liều hoặc ngừng thuốc</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-blue-600 font-bold">✓</span>
+                <span>Ghi nhật ký dùng thuốc và tác dụng</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-blue-600 font-bold">✓</span>
+                <span>Tránh rượu bia khi dùng thuốc</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-blue-600 font-bold">✓</span>
+                <span>Báo ngay nếu có triệu chứng bất thường</span>
+              </li>
+            </ul>
+          </div>
+
+          <div className="bg-gradient-to-br from-purple-50 to-pink-50 rounded-2xl shadow-lg p-6 border-2 border-purple-200">
+            <div className="flex items-center gap-2 mb-4">
+              <div className="p-2 bg-purple-100 rounded-lg">
+                <Shield className="w-5 h-5 text-purple-600" />
+              </div>
+              <h3 className="font-bold text-gray-800">An toàn chung</h3>
+            </div>
+            <ul className="space-y-2">
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-purple-600 font-bold">✓</span>
+                <span>Bảo quản nơi khô ráo, tránh ánh sáng</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-purple-600 font-bold">✓</span>
+                <span>Để xa tầm với trẻ em và vật nuôi</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-purple-600 font-bold">✓</span>
+                <span>Không dùng thuốc hết hạn hoặc đổi màu</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-purple-600 font-bold">✓</span>
+                <span>Vứt thuốc thừa đúng quy định</span>
+              </li>
+              <li className="flex items-start gap-2 text-sm text-gray-700">
+                <span className="text-purple-600 font-bold">✓</span>
+                <span>Không chia sẻ thuốc kê đơn với người khác</span>
+              </li>
+            </ul>
           </div>
         </div>
 
-        <div className="p-6 bg-blue-50 rounded-2xl border border-blue-200">
-          <h3 className="font-semibold text-blue-900 mb-3">
-            📞 Liên hệ tư vấn
-          </h3>
-          <p className="text-[15px] text-blue-800 mb-3">
-            Cần tư vấn về sử dụng thuốc? Liên hệ:
-          </p>
-          <div className="space-y-2">
-            <p className="text-[15px] text-blue-900">
-              <strong>Hotline:</strong> 1900-xxxx
-            </p>
-            <p className="text-[15px] text-blue-900">
-              <strong>Email:</strong> support@pkmedlab.vn
-            </p>
+        {/* Storage Guidelines */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-blue-100 rounded-lg">
+              <Refrigerator className="w-6 h-6 text-blue-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800">Bảo Quản Thuốc Đúng Cách</h2>
+          </div>
+
+          <div className="grid md:grid-cols-2 lg:grid-cols-4 gap-4">
+            {storageGuidelines.map((guide, idx) => {
+              const Icon = guide.icon;
+              return (
+                <div key={idx} className="border-2 border-blue-200 rounded-xl p-4 bg-blue-50">
+                  <div className="flex items-center gap-2 mb-3">
+                    <Icon className="w-5 h-5 text-blue-600" />
+                    <h4 className="font-bold text-gray-800 text-sm">{guide.title}</h4>
+                  </div>
+                  <div className="space-y-2 mb-3">
+                    {guide.examples.map((ex, i) => (
+                      <div key={i} className="text-sm text-gray-600 flex items-start gap-1">
+                        <span className="text-blue-600">•</span>
+                        <span>{ex}</span>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="pt-2 border-t border-blue-200">
+                    <p className="text-sm text-blue-700 italic">{guide.notes}</p>
+                  </div>
+                </div>
+              );
+            })}
           </div>
         </div>
+
+        {/* Emergency Signs */}
+        <div className="bg-white rounded-2xl shadow-lg p-6 md:p-8">
+          <div className="flex items-center gap-3 mb-6">
+            <div className="p-2 bg-red-100 rounded-lg">
+              <Phone className="w-6 h-6 text-red-600" />
+            </div>
+            <h2 className="text-2xl font-bold text-gray-800">Khi Nào Cần Đến Bác Sĩ?</h2>
+          </div>
+
+          <div className="space-y-4">
+            {emergencySigns.map((item, idx) => {
+              const Icon = item.icon;
+              return (
+                <div key={idx} className={`border-2 border-${item.color}-200 rounded-xl p-5 bg-${item.color}-50`}>
+                  <div className="flex items-center gap-3 mb-4">
+                    <Icon className={`w-6 h-6 text-${item.color}-600`} />
+                    <h3 className={`text-lg font-bold text-${item.color}-900`}>{item.level}</h3>
+                  </div>
+                  <div className="grid md:grid-cols-2 gap-2">
+                    {item.signs.map((sign, i) => (
+                      <div key={i} className="flex items-start gap-2 p-2 bg-white rounded-lg border border-gray-200">
+                        <CheckCircle2 className={`w-4 h-4 text-${item.color}-600 mt-0.5 flex-shrink-0`} />
+                        <span className="text-[15px] text-gray-700">{sign}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+        </div>
+
+
+
+        
       </div>
     </div>
   );

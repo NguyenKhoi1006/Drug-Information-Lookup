@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useRef, useEffect } from 'react';
 import { Search, X, AlertCircle, CheckCircle, AlertTriangle } from 'lucide-react';
 import { useRealtimeDrugs } from '../hooks/useRealtimeDrugs';
 
@@ -37,6 +37,21 @@ export default function DrugInteractionPage() {
   const [selectedDrugs, setSelectedDrugs] = useState<Drug[]>([]);
   const [searchTerm, setSearchTerm] = useState('');
   const [isSearchOpen, setIsSearchOpen] = useState(false);
+  const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Close dropdown when clicking outside
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (searchContainerRef.current && !searchContainerRef.current.contains(event.target as Node)) {
+        setIsSearchOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+    };
+  }, []);
 
   const filteredDrugs = useMemo(() => {
     return drugs.filter(drug =>
@@ -98,18 +113,13 @@ export default function DrugInteractionPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto">
-      {/* Header */}
-      <div className="mb-8">
-        <h1 className="text-3xl font-bold text-slate-900 mb-2">Kiểm tra Tương tác Thuốc</h1>
-        <p className="text-slate-600">Chọn 2 hoặc nhiều thuốc để kiểm tra xem chúng có tương tác với nhau không</p>
-      </div>
-
+    <div className="max-w-6xl mx-auto mt-15" style={{scale: '1.25'}}>
+        
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left - Drug Selection */}
         <div className="lg:col-span-2">
           {/* Search Input */}
-          <div className="mb-6">
+          <div className="mb-6 relative" ref={searchContainerRef}>
             <div className="relative">
               <Search className="absolute left-3 top-3.5 w-5 h-5 text-gray-400" />
               <input
@@ -126,8 +136,8 @@ export default function DrugInteractionPage() {
             </div>
 
             {/* Dropdown Results */}
-            {isSearchOpen && filteredDrugs.length > 0 && (
-              <div className="absolute top-16 left-0 right-0 bg-white border border-gray-200 rounded-lg shadow-lg z-10 max-h-60 overflow-y-auto">
+            {isSearchOpen && searchTerm && filteredDrugs.length > 0 && (
+              <div className="absolute top-full mt-2 left-0 right-0 bg-white border border-gray-200 rounded-xl shadow-lg z-50 max-h-80 overflow-y-auto">
                 {filteredDrugs.slice(0, 10).map(drug => (
                   <button
                     key={drug.id}
@@ -160,13 +170,14 @@ export default function DrugInteractionPage() {
                   >
                     <div>
                       <p className="font-semibold text-slate-900">{drug.name}</p>
-                      <p className="text-xs text-slate-500">{drug.classification}</p>
+                      <p className="text-xs text-slate-500">{drug.sort}, {drug.classification}</p>
                     </div>
                     <button
                       onClick={() => removeDrug(drug.id)}
-                      className="p-2 hover:bg-red-100 rounded-lg transition-colors"
+                      className="p-2 hover:bg-red-100 transition-colors"
+                      style={{borderRadius: '15px'}}  
                     >
-                      <X className="w-5 h-5 text-red-600" />
+                      <X className="w-5 h-5 text-red-600 " />
                     </button>
                   </div>
                 ))}
@@ -278,7 +289,7 @@ export default function DrugInteractionPage() {
 
       {/* Disclaimer */}
       <div className="mt-8 p-6 bg-blue-50 border border-blue-200 rounded-lg">
-        <p className="text-sm text-blue-900">
+        <p className="text-[15px] text-blue-900">
           <strong>Lưu ý:</strong> Thông tin này chỉ mang tính chất tham khảo. Luôn tham khảo ý kiến bác sĩ hoặc dược sĩ trước khi dùng kết hợp nhiều loại thuốc.
         </p>
       </div>
