@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Drug } from '../hooks/useRealtimeDrugs';
 import { 
-  ArrowRight, 
+  ArrowRight,
   Shield, 
   Pill,
   BookOpen,
