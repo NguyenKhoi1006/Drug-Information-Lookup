@@ -52,8 +52,8 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
   return (
     <div
       onClick={onClick}
-      className={`group relative w-full h-auto bg-white rounded-2xl border-2 transition-all duration-300 ease-out cursor-pointer
-        hover:shadow-2xl hover:-translate-y-1 overflow-hidden
+      className={`group w-full h-auto bg-white rounded-2xl border-2 transition-all duration-300 ease-out cursor-pointer
+        hover:shadow-2xl overflow-hidden
         border-gray-200 hover:border-teal-500
       `}
     >
@@ -61,7 +61,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
       <div className="absolute inset-0 bg-gradient-to-br from-teal-50 to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-300 pointer-events-none" />
 
       {/* Content */}
-      <div className="relative p-5 flex flex-col h-full">
+      <div className="flex p-5 flex flex-col h-full">
         {/* Header - Compact */}
         <div className="mb-4">
           <div className="flex items-start justify-between gap-3 mb-2">
@@ -131,22 +131,6 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
             <span>Chi tiết</span>
             <ArrowRight className="w-3.5 h-3.5 group-hover/btn:translate-x-1 transition-transform duration-300" />
           </div>
-
-          {/* Interaction Tags */}
-          {drug.interactionTags && drug.interactionTags.length > 0 && (
-            <div className="flex gap-1">
-              {drug.interactionTags.slice(0, 1).map((tag, idx) => (
-                <span key={idx} className="text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
-                  {tag}
-                </span>
-              ))}
-              {drug.interactionTags.length > 1 && (
-                <span className="text-xs bg-slate-100 text-slate-600 px-1.5 py-0.5 rounded">
-                  +{drug.interactionTags.length - 1}
-                </span>
-              )}
-            </div>
-          )}
         </div>
       </div>
     </div>

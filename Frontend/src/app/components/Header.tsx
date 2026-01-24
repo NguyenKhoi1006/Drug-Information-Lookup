@@ -139,7 +139,7 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
 
               {/* Dropdown Menu */}
               {showDropdown && (
-                <div className="absolute right-0 mt-2 w-70 bg-white rounded-lg shadow-lg border border-gray-200 py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+                <div className="absolute right-0 mt-2 w-70 bg-white rounded-lg shadow-lg border border-gray-200 py-2 animate-in fade-in slide-in-from-top-2 duration-200 z-50">
                   {/* User Info Section */}
                   <div className="px-4 py-3 border-b border-gray-100">
                     <p className="text-xl font-semibold text-slate-900">

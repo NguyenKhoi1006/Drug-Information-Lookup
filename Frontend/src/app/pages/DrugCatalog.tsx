@@ -243,7 +243,7 @@ export function DrugCatalog({ onCategorySelect }: DrugCatalogProps) {
           <button
             key={category.id}
             onClick={() => handleCategorySelect(category.id)}
-            className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-2xl hover:-translate-y-1 transition-transform duration-200 group"
+            className="h-[250px] w-[500px] bg-cyan-50 p-4  flex flex-col items-start hover:bg-cyan-100 hover:shadow-2xl transition-transform duration-200 group"
             style={{borderRadius: "20px"}}
           >
             <div className="flex items-center gap-3 mb-3">
