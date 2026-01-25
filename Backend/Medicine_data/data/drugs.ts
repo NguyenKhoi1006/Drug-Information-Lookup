@@ -20,5 +20,4 @@ export interface OrganRisk {
 }
 
 export const mockDrugs: Drug[] = [
-
 ];

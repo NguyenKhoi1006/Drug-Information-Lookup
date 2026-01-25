@@ -7,4 +7,5 @@ export const ROUTES = {
   EFFECTS: "/medicine-effects",
   WARNING: "/warnings",
   INTERACT: "/interact",
+  MED_PROFILE: "/med_profile"
 } as const;

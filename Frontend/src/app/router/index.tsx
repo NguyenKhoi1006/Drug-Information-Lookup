@@ -6,6 +6,7 @@ import { DrugCatalog } from '../pages/DrugCatalog';
 import  DrugEffectsPage from '../pages/Medicine-effects';
 import DrugInteractionPage from '../pages/Interact';
 import  SafetyPage from '../pages/warning';
+import { AddMedicalRecordModal } from '../pages/Med_profile';
 import { AuthPage } from "../pages/AuthPage";
 import { useAuth } from '../../contexts/AuthContext';
 
@@ -83,6 +84,16 @@ export default function AppRouter() {
         element={
           <ProtectedRoute>
             <SafetyPage/>
+          </ProtectedRoute>
+        } 
+      />
+
+      <Route 
+        path="/med_profile" 
+        element={
+          <ProtectedRoute>
+            <AddMedicalRecordModal
+            isOpen={true} onSubmit={() => {}} />
           </ProtectedRoute>
         } 
       />
