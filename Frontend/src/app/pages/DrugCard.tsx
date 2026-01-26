@@ -71,7 +71,7 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
               <span>{safety.label}</span>
             </div>
           </div>
-          <p className="text-xs text-slate-500">{drug.sort}</p>
+          <p className="text-[15px] text-slate-500">{drug.sort}</p>
         </div>
 
         {/* Info Grid - 2 columns */}

@@ -3,10 +3,10 @@ import { useLocation } from "react-router-dom";
 import AppRouter from "./router";
 import { Sidebar } from "./components/Sidebar";
 import { Header } from "./components/Header";
+import { FooterComponent } from "./components/footer";
 import { useAuth } from "../contexts/AuthContext";
 import { doc, getDoc } from "firebase/firestore";
 import { db } from "../config/firebase";
-import { OverviewSection } from "./pages/overview";
 
 export default function App() {
   const { currentUser } = useAuth();
@@ -64,6 +64,7 @@ export default function App() {
     return (
       <div className="min-h-screen bg-slate-50">
         <AppRouter />
+        <FooterComponent />
       </div>
     );
   }
@@ -100,6 +101,7 @@ export default function App() {
         <div className="p-10">
           <AppRouter />
         </div>
+        <FooterComponent />
       </main>
     </div>
   );

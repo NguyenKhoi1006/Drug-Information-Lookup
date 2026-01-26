@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
 import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets, Search } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+import Logo from '../../assets/img/logo.png';
 
 interface NavItem {
   id: string;
@@ -25,10 +26,8 @@ export function Sidebar() {
   return (
     <aside className="fixed left-0 top-0 h-screen w-65 bg-white border-r flex flex-col">
       {/* Logo */}
-      <div className="px-8 py-6 border-gray-200 mt-12">
-        <h2 className="font-bold pl-4" style={{ color: '#04ac0cff', scale: '1.25' }}>
-          PK MedLab
-        </h2>
+      <div className="mt-4">
+        <img src={Logo} alt="PK MedLab Logo" style={{scale: '1.15'}} />
       </div>
 
       {/* Navigation */}

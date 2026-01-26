@@ -23,8 +23,8 @@ export interface OrganRisk {
   reason: string;
 }
 
-// Lấy SOCKET_URL từ environment variable hoặc dùng localhost
-const SOCKET_URL = 'https://nguyendinhkhoi.id.vn';
+// Lấy SOCKET_URL từ environment variable
+const SOCKET_URL = import.meta.env.VITE_SOCKET_URL;
 
 // Singleton socket instance
 let socketInstance: Socket | null = null;
@@ -235,7 +235,7 @@ export function useRealtimeDrugsByAge(ageGroup: 'children' | 'adults' | 'elderly
 }
 
 // ==================== Hook: API calls (CRUD operations) ====================
-const API_URL = 'https://nguyendinhkhoi.id.vn/api';
+const API_URL = import.meta.env.VITE_API_URL;
 
 export function useDrugMutations() {
   const [loading, setLoading] = useState(false);
