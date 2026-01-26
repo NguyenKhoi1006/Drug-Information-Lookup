@@ -16,7 +16,7 @@ export function SearchBar({ value, onChange }: SearchBarProps) {
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder="Nhập từ khóa cần tìm kiếm..."
-        className="w-[500px] h-[50px] px-4 bg-none  text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 transition-colors"
+        className="w-[500px] h-[50px] px-2 bg-none text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 transition-colors"
       />
       </div>
     

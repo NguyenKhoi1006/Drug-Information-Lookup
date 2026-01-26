@@ -113,25 +113,24 @@ export default function DrugInteractionPage() {
   }
 
   return (
-    <div className="max-w-6xl mx-auto mt-15" style={{scale: '1.25'}}>
-        
+    <div className="max-w-6xl mx-auto">
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         {/* Left - Drug Selection */}
         <div className="lg:col-span-2">
           {/* Search Input */}
           <div className="mb-6 relative" ref={searchContainerRef}>
-            <div className="relative">
-              <Search className="absolute left-3 top-3.5 w-5 h-5 text-gray-400" />
+            <div className="flex border-2 border-teal-500 rounded-[15px] bg-white">
+              <Search className="mt-3 ml-5" style={{scale: '1.05'}} />
               <input
                 type="text"
-                placeholder="Tìm thuốc..."
+                placeholder="Nhập từ khóa cần tìm kiếm..."
                 value={searchTerm}
                 onChange={(e) => {
                   setSearchTerm(e.target.value);
                   setIsSearchOpen(true);
                 }}
                 onFocus={() => setIsSearchOpen(true)}
-                className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-teal-500 text-sm"
+                className="w-[500px] h-[50px] px-2 bg-none text-[14px] text-slate-900 placeholder:text-slate-400 focus:outline-none focus:border-teal-600 transition-colors"
               />
             </div>
 

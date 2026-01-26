@@ -77,7 +77,7 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
 
   return (
      <header className="bg-white border-b border-gray-200 ml-[260px]">
-      <div className="h-[100px] px-10 flex items-center justify-between">
+      <div className="h-[100px] px-10 flex items-center justify-between ">
         {/* Left - Title and Description */}
         <div className="flex-1">
           <h3 className="text-[20px] font-semibold mt-4">

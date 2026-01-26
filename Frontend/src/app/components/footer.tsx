@@ -18,8 +18,8 @@ export function FooterComponent() {
   return (
     <footer className="relative bg-slate-50">
       {/* Main Footer Content */}
-      <section className="pt-12" >
-        <div className="max-w-7xl mx-auto px-6 lg:px-8" style={{scale: '1.15'}}>
+      <section className="pt-8" >
+        <div className="max-w-8xl mx-30 px-4 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
             
             {/* Brand Section */}
@@ -35,7 +35,7 @@ export function FooterComponent() {
               </p>
               <hr className="border-slate-300 my-4" />
               <p className="text-slate-500 text-xs italic">
-                Thông tin mang tính tham khảo, không thay thế tư vấn, chẩn đoán hoặc điều trị của nhân viên y tế.
+                *Thông tin mang tính tham khảo, không thay thế tư vấn, chẩn đoán hoặc điều trị của nhân viên y tế.
               </p>
             </div>
 
@@ -168,7 +168,7 @@ export function FooterComponent() {
       </section>
 
       {/* Copyright */}
-      <div className="text-center py-2 px-2 font-semibold text-sl mb-4">
+      <div className="text-center py-4 px-2 font-semibold text-sl mt-[-50px]">
         © {currentYear} NỀN TẢNG TRA CỨU THÀNH PHẦN THUỐC PK MEDLAB. All rights reserved.
       </div>
     </footer>
