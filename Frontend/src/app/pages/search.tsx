@@ -78,7 +78,7 @@ export function Search() {
       
 
       {/* Search and Filter Section */}
-      <div className="flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4 mb-8 sm:mb-12">
+      <div className="flex flex-col lg:flex-row items-stretch lg:items-center gap-4 mb-8 sm:mb-12">
         <SearchBar value={searchQuery} onChange={setSearchQuery} />
         <AgeFilter selected={ageFilter} onChange={setAgeFilter} />
       </div>

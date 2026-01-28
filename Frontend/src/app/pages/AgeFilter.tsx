@@ -12,16 +12,16 @@ export function AgeFilter({ selected, onChange }: AgeFilterProps) {
   ];
 
   return (
-    <div className="flex items-center gap-2">
-      <span className="text-[15px] font-semibold text-slate-900 mr-2">
+    <div className="flex items-center gap-4">
+      <span className="text-sl font-semibold text-slate-900 mr-2">
         Độ tuổi:
       </span>
       {filters.map((filter) => (
         <button
           key={filter.id}
           onClick={() => onChange(filter.id)}
-          style={{ width: filter.width, borderRadius: '20px' }}
-          className={`h-[40px] text-[13px] transition-all ${
+          style={{ borderRadius: '20px' }}
+          className={`h-12 w-40 text-sl transition-all ${
             selected === filter.id
               ? 'bg-teal-500 text-white'
               : 'bg-cyan-50 text-teal-800 border border-teal-200 hover:bg-cyan-100'
