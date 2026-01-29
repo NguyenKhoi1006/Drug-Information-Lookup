@@ -1,8 +1,9 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
-import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets, Search } from 'lucide-react';
+import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets, Search, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Logo from '../../assets/img/logo.png';
+import { useState } from 'react';
 
 interface NavItem {
   id: string;
@@ -22,52 +23,89 @@ const navItems: NavItem[] = [
 
 export function Sidebar() {
   const location = useLocation();
+  const [isOpen, setIsOpen] = useState(false);
+
+  const closeSidebar = () => setIsOpen(false);
 
   return (
-    <aside className="fixed left-0 top-0 h-screen w-65 bg-white border-r flex flex-col">
-      {/* Logo */}
-      <div className="mt-4">
-        <img src={Logo} alt="PK MedLab Logo" style={{scale: '1.15'}} />
-      </div>
+    <>
+      {/* Mobile Menu Button */}
+      <button
+        onClick={() => setIsOpen(!isOpen)}
+        className="fixed top-4 left-4 z-40 lg:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
+        aria-label="Toggle menu"
+      >
+        {isOpen ? (
+           <X  />
+        ) : (
+          <Menu className="w-4 h-4 text-gray-600" />
+        )}
+      </button>
 
-      {/* Navigation */}
-      <nav className="p-2">
-        <ul className="space-y-4">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = location.pathname === item.path;
+      {/* Mobile Overlay */}
+      {isOpen && (
+        <div
+          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+          onClick={closeSidebar}
+        />
+      )}
 
-            return (
-              <NavLink
-                key={item.id}
-                to={item.path}
-                style={{ textDecoration: 'none' }}
-              >
-                <button
-                  style={{ borderRadius: '20px', height: '48px', marginLeft: '-10px' }}
-                  className={`
-                    flex items-center gap-10 py-4 transition-all duration-200 w-55 my-4
-                    ${isActive
-                      ? 'bg-[#E0FDFA] text-[#0F766E] font-normal'
-                      : 'hover:bg-gray-50 text-gray-600 font-normal'
-                    }
-                  `}
+      {/* Sidebar */}
+      <aside
+        className={`fixed left-0 top-0 h-screen w-64 lg:w-65 bg-white border-r flex flex-col transition-transform duration-300 z-40 ${
+          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
+        }`}
+      >
+        {/* Logo */}
+        <div className="mt-4 px-4 flex items-center justify-between">
+           <img src={Logo} alt="PK MedLab Logo" style={{scale: '1.15'}} />
+          <button
+            onClick={closeSidebar}
+            className="lg:hidden p-1 hover:bg-gray-100 rounded transition-colors"
+          >
+            <X className="w-5 h-5" />
+          </button>
+        </div>
+
+        {/* Navigation */}
+        <nav className="flex-1 p-2 overflow-y-auto">
+          <ul className="space-y-2">
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = location.pathname === item.path;
+
+              return (
+                <NavLink
+                  key={item.id}
+                  to={item.path}
+                  className="block"
+                  onClick={closeSidebar}
+                  style={{ textDecoration: 'none' }}
                 >
-                  <span className="text-2xl px-4"><Icon /></span>
-                  <span
-                    style={{ marginLeft: '-50px' }}
-                    className={`text-base font-medium whitespace-pre-line ${
-                      isActive ? 'text-teal-700' : 'text-gray-600'
-                    }`}
+                  <button
+                    className={`
+                      flex items-center gap-3 w-full px-4 py-3  transition-all duration-200
+                      ${isActive
+                        ? 'bg-cyan-50 text-teal-700 font-medium'
+                        : 'hover:bg-gray-50 text-gray-600 font-medium'
+                      }
+                    `}
+                    style={{borderRadius: '20px'}}
                   >
-                    {item.label}
-                  </span>
-                </button>
-              </NavLink>
-            );
-          })}
-        </ul>
-      </nav>
-    </aside>
+                    <Icon className="w-5 h-5 flex-shrink-0" />
+                    <span className="text-sm lg:text-base truncate">
+                      {item.label}
+                    </span>
+                  </button>
+                </NavLink>
+              );
+            })}
+          </ul>
+        </nav>
+      </aside>
+
+      {/* Main Content Spacer - Desktop Only */}
+      <div className="hidden lg:block w-64 lg:w-65 flex-shrink-0" />
+    </>
   );
 }

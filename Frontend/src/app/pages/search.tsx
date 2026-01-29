@@ -3,7 +3,7 @@ import { useState, useMemo } from 'react';
 import { useRealtimeDrugs } from '../hooks/useRealtimeDrugs';
 import { usePagination } from '../hooks/usePagination';
 import { SearchBar } from '../components/SearchBar';
-import { AgeFilter } from './AgeFilter';
+import { AgeFilter } from '../components/AgeFilter';
 import { DrugCard } from './DrugCard';
 import { DrugDetailModal } from './DrugDetailModal';
 import { Pagination } from '../components/Pagination';

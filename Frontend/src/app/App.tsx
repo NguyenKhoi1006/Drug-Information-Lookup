@@ -82,10 +82,14 @@ export default function App() {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50">
+    <div className="min-h-screen bg-slate-50 flex flex-col lg:flex-row">
+      {/* Sidebar */}
       <Sidebar />
-      
-      <div className="sticky top-0 w-full">
+
+      {/* Main Content */}
+      <div className="flex-1 flex flex-col">
+        {/* Header - Sticky */}
+        <div className="sticky top-0 w-full z-20 bg-white border-b">
           <Header
             userName={userName || undefined}
             userRole={currentUser ? "Người dùng" : undefined}
@@ -94,15 +98,18 @@ export default function App() {
               window.location.href = "/auth";
             }}
           />
-      </div>
-
-
-      <main className="ml-[280px] pt-[10px]">
-        <div className="p-10">
-          <AppRouter />
         </div>
+
+        {/* Main Content Area */}
+        <main className="flex-1 pt-4 sm:pt-6 lg:pt-2">
+          <div className="px-4 sm:px-6 lg:px-8 py-6">
+            <AppRouter />
+          </div>
+        </main>
+
+        {/* Footer */}
         <FooterComponent />
-      </main>
+      </div>
     </div>
   );
 }
