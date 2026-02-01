@@ -59,12 +59,7 @@ export function Sidebar() {
         {/* Logo */}
         <div className="mt-4 px-4 flex items-center justify-between">
            <img src={Logo} alt="PK MedLab Logo" style={{scale: '1.15'}} />
-          <button
-            onClick={closeSidebar}
-            className="lg:hidden p-1 hover:bg-gray-100 rounded transition-colors"
-          >
-            <X className="w-5 h-5" />
-          </button>
+          
         </div>
 
         {/* Navigation */}
@@ -97,9 +92,16 @@ export function Sidebar() {
                       {item.label}
                     </span>
                   </button>
-                </NavLink>
+                </NavLink>           
               );
             })}
+            <button
+            onClick={closeSidebar}
+            className="lg:hidden p-1 hover:bg-gray-100 hover:border-2 hover:border-red-500 transition-colors flex mx-auto"
+            style={{borderRadius: '20px'}}
+          >
+            <X className="w-10 h-10 hover:text-red-500" />
+          </button>
           </ul>
         </nav>
       </aside>
