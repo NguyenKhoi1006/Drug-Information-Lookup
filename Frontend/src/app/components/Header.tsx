@@ -144,7 +144,7 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
               
               {/* Mobile: Close button */}
               <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-gray-100">
-                <p className="text-lg font-semibold text-slate-900">Menu</p>
+                <p className="text-lg font-semibold text-slate-900 ml-10">Menu</p>
                 <button
                   onClick={() => setShowDropdown(false)}
                   className="p-1 hover:bg-gray-100 rounded transition-colors"
