@@ -2,7 +2,7 @@ import { useState, useRef, useEffect } from "react";
 import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { ROUTES } from "../router/routes";
-import { Mail, Settings2, UserPen, MessageCircleQuestion, LogOut } from "lucide-react";
+import { Mail, Settings2, UserPen, MessageCircleQuestion, LogOut, X } from "lucide-react";
 
 interface HeaderProps {
   userName?: string | null;
@@ -139,67 +139,87 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
             </button>
 
             {/* Dropdown Menu */}
-            {showDropdown && (
-              <div className="absolute right-0 mt-2 w-72 bg-white rounded-lg shadow-lg border border-gray-200 py-2 z-50 animate-in fade-in slide-in-from-top-2 duration-200">
-                
-                {/* User Info Section */}
-                <div className="px-4 py-3 border-b border-gray-100">
-                  <p className="text-lg font-semibold text-slate-900 truncate">
-                    {userName}
-                  </p>
-                  <p className="text-sm text-slate-500 mt-1 truncate">
-                    {currentUser?.email}
-                  </p>
-                </div>
-
-                {/* Menu Items */}
-                <div className="py-1">
-                  <button
-                    onClick={() => {
-                      setShowDropdown(false);
-                      navigate(ROUTES.MED_PROFILE);
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
-                  >
-                    <span className="text-lg flex-shrink-0"><UserPen /></span>
-                    <span>Thông tin cá nhân</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setShowDropdown(false);
-                      // Navigate to settings
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
-                  >
-                    <span className="text-lg flex-shrink-0"><Settings2 /></span>
-                    <span>Cài đặt</span>
-                  </button>
-
-                  <button
-                    onClick={() => {
-                      setShowDropdown(false);
-                      // Navigate to help
-                    }}
-                    className="w-full px-4 py-2 text-left text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
-                  >
-                    <span className="text-lg flex-shrink-0"><MessageCircleQuestion /></span>
-                    <span>Trợ giúp</span>
-                  </button>
-                </div>
-
-                {/* Logout Section */}
-                <div className="border-t border-gray-100 py-1">
-                  <button
-                    onClick={handleLogout}
-                    className="w-full px-4 py-2 text-left text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
-                  >
-                    <span className="text-lg flex-shrink-0"><LogOut /></span>
-                    <span className="font-medium">Đăng xuất</span>
-                  </button>
-                </div>
+          {showDropdown && (
+            <div className="fixed inset-0 z-40 md:absolute md:inset-auto md:right-0 md:mt-2 md:w-72 bg-white md:rounded-lg shadow-lg md:border border-gray-200 md:py-2 animate-in fade-in slide-in-from-top-2 duration-200">
+              
+              {/* Mobile: Close button */}
+              <div className="md:hidden flex items-center justify-between px-4 py-3 border-b border-gray-100">
+                <p className="text-lg font-semibold text-slate-900">Menu</p>
+                <button
+                  onClick={() => setShowDropdown(false)}
+                  className="p-1 hover:bg-gray-100 rounded transition-colors"
+                >
+                  <X className="w-5 h-5 text-slate-600" />
+                </button>
               </div>
-            )}
+
+              {/* User Info Section */}
+              <div className="px-4 py-3 md:py-3 border-b border-gray-100">
+                <p className="text-base md:text-lg font-semibold text-slate-900 truncate">
+                  {userName}
+                </p>
+                <p className="text-sm text-slate-500 mt-1 truncate">
+                  {currentUser?.email}
+                </p>
+              </div>
+
+              {/* Menu Items */}
+              <div className="py-1 md:py-1 max-h-[calc(100vh-200px)] overflow-y-auto md:overflow-visible">
+                <button
+                  onClick={() => {
+                    setShowDropdown(false);
+                    navigate(ROUTES.MED_PROFILE);
+                  }}
+                  className="w-full px-4 py-3 md:py-2 text-left text-base md:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
+                >
+                  <UserPen className="w-5 h-5 md:w-4 md:h-4 flex-shrink-0" />
+                  <span>Thông tin cá nhân</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setShowDropdown(false);
+                    // Navigate to settings
+                  }}
+                  className="w-full px-4 py-3 md:py-2 text-left text-base md:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
+                >
+                  <Settings2 className="w-5 h-5 md:w-4 md:h-4 flex-shrink-0" />
+                  <span>Cài đặt</span>
+                </button>
+
+                <button
+                  onClick={() => {
+                    setShowDropdown(false);
+                    // Navigate to help
+                  }}
+                  className="w-full px-4 py-3 md:py-2 text-left text-base md:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
+                >
+                  <MessageCircleQuestion className="w-5 h-5 md:w-4 md:h-4 flex-shrink-0" />
+                  <span>Trợ giúp</span>
+                </button>
+              </div>
+
+              {/* Logout Section */}
+              <div className="border-t border-gray-100 py-1 md:py-1">
+                <button
+                  onClick={handleLogout}
+                  className="w-full px-4 py-3 md:py-2 text-left text-base md:text-sm text-red-600 hover:bg-red-50 flex items-center gap-3 transition-colors"
+                >
+                  <LogOut className="w-5 h-5 md:w-4 md:h-4 flex-shrink-0" />
+                  <span className="font-medium">Đăng xuất</span>
+                </button>
+              </div>
+            </div>
+          )}
+
+          {/* Mobile Overlay - Click to close */}
+          {showDropdown && (
+            <div
+              className="fixed inset-0 md:hidden z-30"
+              onClick={() => setShowDropdown(false)}
+            />
+            
+          )}
           </div>
 
           {/* Notification Button */}
@@ -212,5 +232,6 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
         </div>
       </div>
     </header>
+
   );
 }
