@@ -10,6 +10,7 @@ import {
   AlertCircle,
   Shield,
 } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 
 interface DrugDetailModalProps {
   drugId: string | null;
@@ -253,7 +254,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
 }
 
 interface SectionProps {
-  icon: React.ComponentType<{ className: string }>;
+  icon: LucideIcon;
   title: string;
   content: string;
   color: 'teal' | 'blue' | 'indigo' | 'orange';
