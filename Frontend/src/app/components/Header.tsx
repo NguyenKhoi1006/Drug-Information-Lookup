@@ -179,17 +179,6 @@ export function Header({ userName, userRole, userAvatar, onLoginClick }: HeaderP
                 <button
                   onClick={() => {
                     setShowDropdown(false);
-                    // Navigate to settings
-                  }}
-                  className="w-full px-4 py-3 md:py-2 text-left text-base md:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"
-                >
-                  <Settings2 className="w-5 h-5 md:w-4 md:h-4 flex-shrink-0" />
-                  <span>Cài đặt</span>
-                </button>
-
-                <button
-                  onClick={() => {
-                    setShowDropdown(false);
                     // Navigate to help
                   }}
                   className="w-full px-4 py-3 md:py-2 text-left text-base md:text-sm text-slate-700 hover:bg-slate-50 flex items-center gap-3 transition-colors"

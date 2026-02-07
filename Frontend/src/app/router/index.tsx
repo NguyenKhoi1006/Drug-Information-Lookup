@@ -3,12 +3,12 @@ import { ROUTES } from './routes';
 import { OverviewSection } from '../pages/overview';
 import { Search } from '../pages/search';
 import { DrugCatalog } from '../pages/DrugCatalog';
-import  DrugEffectsPage from '../pages/Medicine-effects';
 import DrugInteractionPage from '../pages/Interact';
 import  SafetyPage from '../pages/warning';
 import { AddMedicalRecordModal } from '../pages/Med_profile';
 import { AuthPage } from "../pages/AuthPage";
 import { useAuth } from '../../contexts/AuthContext';
+import UserProfilePage from '../pages/Profile';
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
   const { currentUser } = useAuth();
@@ -61,14 +61,6 @@ export default function AppRouter() {
         } 
 
       />
-      <Route 
-        path="/medicine-effects" 
-        element={
-          <ProtectedRoute>
-            <DrugEffectsPage />
-          </ProtectedRoute>
-        } 
-      />
 
       <Route 
         path="/interact" 
@@ -92,8 +84,7 @@ export default function AppRouter() {
         path="/med_profile" 
         element={
           <ProtectedRoute>
-            <AddMedicalRecordModal
-            isOpen={true} onSubmit={() => {}} />
+              <UserProfilePage />
           </ProtectedRoute>
         } 
       />

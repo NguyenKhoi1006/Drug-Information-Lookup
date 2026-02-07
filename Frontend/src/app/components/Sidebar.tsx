@@ -1,6 +1,6 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
-import { LayoutDashboard, Pill, BriefcaseMedical, ShieldAlert, Tablets, Search, Menu, X } from 'lucide-react';
+import { LayoutDashboard, Pill, ShieldAlert, Tablets, Search, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 import Logo from '../../assets/img/logo.png';
 import { useState } from 'react';
@@ -16,7 +16,6 @@ const navItems: NavItem[] = [
   { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard, path: ROUTES.OVERVIEW },
   { id: 'search', label: 'Tra cứu thuốc', icon: Search, path: ROUTES.SEARCH },
   { id: 'catalog', label: 'Danh mục thuốc', icon: Pill, path: ROUTES.CATALOG },
-  { id: 'medicine-effects', label: 'Tác dụng thuốc', icon: BriefcaseMedical, path: ROUTES.EFFECTS },
   { id: 'interact', label: 'Tương tác thuốc', icon: Tablets, path: ROUTES.INTERACT },
   { id: 'warnings', label: 'Lưu ý an toàn', icon: ShieldAlert, path: ROUTES.WARNING },
 ];

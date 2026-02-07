@@ -1,4 +1,4 @@
-import { useState, useMemo } from 'react';
+import { useState, useMemo, useEffect } from 'react';
 import { Search, ChevronDown } from 'lucide-react';
 import { useRealtimeDrugs, Drug, OrganRisk } from '../hooks/useRealtimeDrugs';
 
@@ -76,6 +76,15 @@ export default function DrugEffectsPage() {
   }, [drugs, searchTerm]);
 
   const organEffects = selectedDrug ? convertOrganRisksToEffects(selectedDrug.organRisks) : {};
+
+  useEffect(() => {
+  if (selectedDrug) {
+    const firstOrgan = Object.keys(organEffects)[0];
+    setHoveredOrgan(firstOrgan || null);
+  } else {
+    setHoveredOrgan(null);
+  }
+}, [selectedDrug]);
 
   const safetyConfig = {
     safe: { bg: '#D1FAE5', border: '#10B981', text: '#065F46', label: 'An toàn' },
@@ -209,7 +218,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('brain').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('brain')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+              
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <text x="0" y="-35" fontSize="16" fontWeight="600" fill={getOrganColor('brain').text} textAnchor="middle" className="pointer-events-none">
@@ -228,7 +237,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('heart').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('heart')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <text x="-60" y="25" fontSize="16" fontWeight="600" fill={getOrganColor('heart').text} className="pointer-events-none">
@@ -245,7 +254,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('lungs').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('lungs')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <ellipse
@@ -257,7 +266,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('lungs').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('lungs')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <text x="48" y="62" fontSize="16" fontWeight="600" fill={getOrganColor('lungs').text} className="pointer-events-none">
@@ -274,7 +283,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('liver').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('liver')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <text x="66" y="97" fontSize="16" fontWeight="600" fill={getOrganColor('liver').text} className="pointer-events-none">
@@ -291,7 +300,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('stomach').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('stomach')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <text x="-66" y="113" fontSize="16" fontWeight="600" fill={getOrganColor('stomach').text} className="pointer-events-none">
@@ -308,7 +317,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('kidneys').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('kidneys')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <ellipse
@@ -320,7 +329,7 @@ export default function DrugEffectsPage() {
                   stroke={getOrganColor('kidneys').border}
                   strokeWidth="2.5"
                   onMouseEnter={() => setHoveredOrgan('kidneys')}
-                  onMouseLeave={() => setHoveredOrgan(null)}
+                  
                   className="cursor-pointer hover:opacity-80 transition-opacity"
                 />
                 <text x="52" y="165" fontSize="16" fontWeight="600" fill={getOrganColor('kidneys').text} className="pointer-events-none">
@@ -349,36 +358,58 @@ export default function DrugEffectsPage() {
       </div>
 
       {/* Right - Organ Details */}
-      <div className="w-72 flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+      <div className="w-1/3 flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
+          
         {hoveredEffect ? (
-          <>
+          <div className="flex-1 overflow-y-auto">
+            
             {/* Header */}
-            <div 
-              className="px-6 py-6 text-white"
-              style={{ backgroundColor: hoveredEffect.safetyLevel === 'safe' ? '#10B981' : hoveredEffect.safetyLevel === 'caution' ? '#EAAB00' : '#DC2626' }}
-            >
-              <h3 className="text-2xl font-bold">{hoveredEffect.name}</h3>
-              <p className="text-sm mt-2 opacity-90">
-                {safetyConfig[hoveredEffect.safetyLevel].label}
-              </p>
+            <div className="px-6 py-6 border-b border-slate-200">
+              <h2 className="text-2xl font-bold text-slate-900">Cảnh báo tác dụng phụ</h2>
+            </div>
+            
+            {/* Chi tiết cơ quan */}
+            <div className="px-6 py-5 bg-slate-50 border-b border-slate-200">
+              <h3 className="text-base font-bold text-slate-900 mb-3">Chi tiết: {hoveredEffect.name}</h3>
+              <div className="space-y-3">
+                <div>
+                  <p className="text-sm font-semibold text-slate-900 mb-1">{selectedDrug?.name}:</p>
+                  <p className="text-sm text-slate-700 leading-relaxed">{hoveredEffect.description}</p>
+                  <span 
+                    className="inline-block mt-2 px-3 py-1 rounded-full text-xs font-medium"
+                    style={{ 
+                      backgroundColor: safetyConfig[hoveredEffect.safetyLevel].bg,
+                      color: safetyConfig[hoveredEffect.safetyLevel].text 
+                    }}
+                  >
+                    {safetyConfig[hoveredEffect.safetyLevel].label}
+                  </span>
+                </div>
+              </div>
             </div>
 
-            {/* Content */}
-            <div className="flex-1 p-6 overflow-y-auto">
-              <p className="text-slate-700 text-sm leading-relaxed">
-                {hoveredEffect.description}
-              </p>
+            {/* An toàn với hồ sơ của bạn */}
+            <div className="px-6 py-5">
+              <div className="flex items-start gap-3 p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
+                <svg className="w-5 h-5 text-emerald-600 mt-0.5 flex-shrink-0" fill="currentColor" viewBox="0 0 20 20">
+                  <path fillRule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clipRule="evenodd" />
+                </svg>
+                <div>
+                  <h4 className="text-sm font-bold text-emerald-900 mb-1">An toàn với hồ sơ của bạn</h4>
+                  <p className="text-sm text-emerald-800">Các thuốc đã chọn không có cảnh báo đặc biệt dựa trên hồ sơ sức khỏe của bạn.</p>
+                </div>
+              </div>
             </div>
-          </>
+
+          </div>
         ) : (
-          <div className="flex-1 flex flex-col items-center justify-center text-center p-6">
-            <div className="text-4xl mb-3 opacity-40">👁️</div>
-            <p className="text-slate-500 text-sm">
-              {selectedDrug 
-                ? 'Di chuột qua cơ quan'
-                : 'Chọn thuốc để bắt đầu'
-              }
-            </p>
+          <div className="flex-1 overflow-y-auto">
+            {/* Header */}
+            <div className="px-6 py-6 border-b border-slate-200">
+              <h2 className="text-2xl font-bold text-slate-900">Cảnh báo tác dụng phụ</h2>
+            </div>
+
+
           </div>
         )}
       </div>
