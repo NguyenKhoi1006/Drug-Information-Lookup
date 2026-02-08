@@ -9,8 +9,8 @@ import {
   signInWithPopup,
   updateProfile
 } from 'firebase/auth';
-import { doc, setDoc, getDoc } from 'firebase/firestore';
-import { auth, db } from '../config/firebase';
+import { auth } from '../config/firebase';
+import { initializeUserProfile } from '../app/utils/Firestoreutils';
 
 interface AuthContextType {
   currentUser: User | null;
@@ -39,57 +39,55 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   // Đăng ký user mới
   async function register(email: string, password: string) {
-    const userCredential = await createUserWithEmailAndPassword(auth, email, password);
-    
-    // Tạo displayName từ email
-    const displayName = email.split('@')[0];
-    
-    // Lưu thông tin user vào Firestore
-    await setDoc(doc(db, 'users', userCredential.user.uid), {
-      email: userCredential.user.email,
-      displayName: displayName,
-      createdAt: new Date().toISOString(),
-      lastLogin: new Date().toISOString(),
-    });
-    
-    // Cập nhật displayName trong Firebase Auth
-    await updateProfile(userCredential.user, {
-      displayName: displayName
-    });
+    try {
+      const userCredential = await createUserWithEmailAndPassword(auth, email, password);
+      
+      // Tạo displayName từ email
+      const displayName = email.split('@')[0];
+      
+      // Cập nhật displayName trong Firebase Auth
+      await updateProfile(userCredential.user, {
+        displayName: displayName
+      });
+
+      // Tự động khởi tạo Firestore structure
+      await initializeUserProfile(userCredential.user);
+
+      console.log('✅ User registered and Firestore initialized:', userCredential.user.uid);
+    } catch (error) {
+      console.error('Error during registration:', error);
+      throw error;
+    }
   }
 
   // Đăng nhập
   async function login(email: string, password: string) {
-    const userCredential = await signInWithEmailAndPassword(auth, email, password);
-    
-    // Cập nhật last login
-    await setDoc(doc(db, 'users', userCredential.user.uid), {
-      lastLogin: new Date().toISOString(),
-    }, { merge: true });
+    try {
+      const userCredential = await signInWithEmailAndPassword(auth, email, password);
+      
+      // Cập nhật last login và đảm bảo structure tồn tại
+      await initializeUserProfile(userCredential.user);
+
+      console.log('✅ User logged in:', userCredential.user.uid);
+    } catch (error) {
+      console.error('Error during login:', error);
+      throw error;
+    }
   }
 
   // Đăng nhập bằng Google
   async function loginWithGoogle() {
-    const provider = new GoogleAuthProvider();
-    const userCredential = await signInWithPopup(auth, provider);
-    
-    // Kiểm tra xem user đã tồn tại chưa
-    const userDoc = await getDoc(doc(db, 'users', userCredential.user.uid));
-    
-    if (!userDoc.exists()) {
-      // User mới - tạo document
-      await setDoc(doc(db, 'users', userCredential.user.uid), {
-        email: userCredential.user.email,
-        displayName: userCredential.user.displayName,
-        photoURL: userCredential.user.photoURL,
-        createdAt: new Date().toISOString(),
-        lastLogin: new Date().toISOString(),
-      });
-    } else {
-      // User đã tồn tại - cập nhật last login
-      await setDoc(doc(db, 'users', userCredential.user.uid), {
-        lastLogin: new Date().toISOString(),
-      }, { merge: true });
+    try {
+      const provider = new GoogleAuthProvider();
+      const userCredential = await signInWithPopup(auth, provider);
+      
+      // Tự động khởi tạo hoặc cập nhật Firestore structure
+      await initializeUserProfile(userCredential.user);
+
+      console.log('✅ User logged in with Google:', userCredential.user.uid);
+    } catch (error) {
+      console.error('Error during Google login:', error);
+      throw error;
     }
   }
 
@@ -99,8 +97,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   useEffect(() => {
-    const unsubscribe = onAuthStateChanged(auth, (user) => {
+    const unsubscribe = onAuthStateChanged(auth, async (user) => {
       setCurrentUser(user);
+      
+      // Nếu user đăng nhập, đảm bảo Firestore structure tồn tại
+      if (user) {
+        try {
+          await initializeUserProfile(user);
+        } catch (error) {
+          console.error('Error initializing user profile:', error);
+        }
+      }
+      
       setLoading(false);
     });
 
@@ -120,10 +128,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     <AuthContext.Provider value={value}>
       {loading ? (
         // Hiển thị loading screen khi đang kiểm tra auth
-        <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-teal-50 to-cyan-50">
           <div className="text-center">
-            <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-            <p className="text-slate-600 font-medium">Đang tải...</p>
+            <div className="w-20 h-20 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <h2 className="text-2xl font-bold text-teal-900 mb-2">PK MedLab</h2>
+            <p className="text-teal-700 font-medium">Đang khởi tạo hệ thống...</p>
           </div>
         </div>
       ) : (

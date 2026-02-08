@@ -4,45 +4,119 @@ const admin = require('firebase-admin');
 const cors = require('cors');
 const http = require('http');
 const { Server } = require('socket.io');
+const helmet = require('helmet');
+const rateLimit = require('express-rate-limit');
+const compression = require('compression');
+const morgan = require('morgan');
 require('dotenv').config();
 
 const app = express();
 const server = http.createServer(app);
 
-// Cấu hình Socket.io với CORS - Cho phép tất cả origins
+// ==================== SECURITY & MIDDLEWARE ====================
+
+// Security headers
+app.use(helmet());
+
+// Compression
+app.use(compression());
+
+// Logging
+app.use(morgan('combined'));
+
+// Rate limiting
+const limiter = rateLimit({
+  windowMs: 15 * 60 * 1000, // 15 minutes
+  max: 100,
+  message: 'Quá nhiều yêu cầu từ IP này, vui lòng thử lại sau.'
+});
+app.use('/api/', limiter);
+
+// Socket.io với CORS
 const io = new Server(server, {
   cors: {
-    origin: "*", // Cho phép mọi origin
+    origin: "*",
     methods: ["GET", "POST", "PUT", "DELETE"],
     credentials: true
   }
 });
 
-// Middleware - Cho phép tất cả origins
+// CORS cho REST API
 app.use(cors({
-  origin: "*", // Cho phép mọi origin
+  origin: "*",
   credentials: true
 }));
+
 app.use(express.json());
+app.use(express.urlencoded({ extended: true }));
 
-// Khởi tạo Firebase Admin
-const serviceAccount = require('./serviceAccountKey.json');
+// ==================== FIREBASE INITIALIZATION ====================
 
-admin.initializeApp({
-  credential: admin.credential.cert(serviceAccount)
-});
+let db, auth;
 
-const db = admin.firestore();
+try {
+  const serviceAccount = require('./serviceAccountKey.json');
+  admin.initializeApp({
+    credential: admin.credential.cert(serviceAccount)
+  });
+
+  db = admin.firestore();
+  auth = admin.auth();
+  console.log('✅ Firebase Admin initialized successfully');
+} catch (error) {
+  console.error('❌ Firebase initialization error:', error);
+  process.exit(1);
+}
+
+// ==================== AUTHENTICATION MIDDLEWARE ====================
+
+const authenticateToken = async (req, res, next) => {
+  try {
+    const authHeader = req.headers.authorization;
+    
+    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      return res.status(401).json({
+        success: false,
+        message: 'Không tìm thấy token xác thực'
+      });
+    }
+
+    const token = authHeader.split('Bearer ')[1];
+    const decodedToken = await auth.verifyIdToken(token);
+    
+    req.user = {
+      uid: decodedToken.uid,
+      email: decodedToken.email,
+      emailVerified: decodedToken.email_verified
+    };
+
+    next();
+  } catch (error) {
+    console.error('Authentication error:', error);
+    
+    if (error.code === 'auth/id-token-expired') {
+      return res.status(401).json({
+        success: false,
+        message: 'Token đã hết hạn',
+        code: 'TOKEN_EXPIRED'
+      });
+    }
+    
+    return res.status(401).json({
+      success: false,
+      message: 'Xác thực thất bại'
+    });
+  }
+};
 
 // ==================== SOCKET.IO REALTIME ====================
 
-// Lưu trữ các listeners để cleanup
 const listeners = new Map();
 
 io.on('connection', (socket) => {
   console.log('✅ Client connected:', socket.id);
 
-  // ===== Subscribe tất cả drugs =====
+  // Subscribe all drugs
   socket.on('subscribe:drugs', () => {
     console.log('📡 Client subscribed to drugs:', socket.id);
     
@@ -53,18 +127,13 @@ io.on('connection', (socket) => {
           drugs.push({ id: doc.id, ...doc.data() });
         });
         
-        // Gửi toàn bộ danh sách về client
         socket.emit('drugs:update', { success: true, data: drugs });
         
-        // Log changes để debug
         snapshot.docChanges().forEach((change) => {
           const drugName = change.doc.data().name;
-          if (change.type === 'added') {
-            console.log('➕ New drug:', drugName);
-          }
+          if (change.type === 'added') console.log('➕ New drug:', drugName);
           if (change.type === 'modified') {
             console.log('✏️  Modified drug:', drugName);
-            // Gửi thông báo về drug cụ thể đã thay đổi
             socket.emit('drug:changed', {
               type: 'modified',
               data: { id: change.doc.id, ...change.doc.data() }
@@ -88,92 +157,75 @@ io.on('connection', (socket) => {
     listeners.set(`${socket.id}:drugs`, unsubscribe);
   });
 
-  // ===== Subscribe 1 drug cụ thể =====
-  socket.on('subscribe:drug', (drugId) => {
-    if (!drugId) {
-      socket.emit('drug:error', { error: 'Drug ID is required' });
+  // Subscribe user profile realtime
+  socket.on('subscribe:user:profile', (userId) => {
+    if (!userId) {
+      socket.emit('user:profile:error', { error: 'User ID is required' });
       return;
     }
 
-    console.log(`📡 Client subscribed to drug ${drugId}:`, socket.id);
+    console.log(`📡 Client subscribed to user profile ${userId}:`, socket.id);
     
-    const unsubscribe = db.collection('drugs').doc(drugId).onSnapshot(
+    const unsubscribe = db.collection('users').doc(userId).onSnapshot(
       (doc) => {
         if (doc.exists) {
-          const drugData = { id: doc.id, ...doc.data() };
-          socket.emit('drug:update', { 
+          const userData = { uid: doc.id, ...doc.data() };
+          socket.emit('user:profile:update', { 
             success: true, 
-            data: drugData 
+            data: userData 
           });
-          console.log(`📤 Sent update for drug ${drugId} to ${socket.id}`);
         } else {
-          socket.emit('drug:error', { error: 'Drug not found' });
+          socket.emit('user:profile:error', { error: 'User not found' });
         }
       },
       (error) => {
-        console.error('❌ Error in drug listener:', error);
-        socket.emit('drug:error', { error: error.message });
+        console.error('❌ Error in user profile listener:', error);
+        socket.emit('user:profile:error', { error: error.message });
       }
     );
     
-    listeners.set(`${socket.id}:drug:${drugId}`, unsubscribe);
+    listeners.set(`${socket.id}:user:profile:${userId}`, unsubscribe);
   });
 
-  // ===== Unsubscribe drugs =====
-  socket.on('unsubscribe:drugs', () => {
-    const key = `${socket.id}:drugs`;
-    const unsubscribe = listeners.get(key);
-    if (unsubscribe) {
-      unsubscribe();
-      listeners.delete(key);
-      console.log('🔌 Client unsubscribed from drugs:', socket.id);
+  // Subscribe daily check-ins realtime
+  socket.on('subscribe:user:checkins', (userId) => {
+    if (!userId) {
+      socket.emit('user:checkins:error', { error: 'User ID is required' });
+      return;
     }
-  });
 
-  // ===== Unsubscribe drug cụ thể =====
-  socket.on('unsubscribe:drug', (drugId) => {
-    const key = `${socket.id}:drug:${drugId}`;
-    const unsubscribe = listeners.get(key);
-    if (unsubscribe) {
-      unsubscribe();
-      listeners.delete(key);
-      console.log(`🔌 Client unsubscribed from drug ${drugId}`);
-    }
-  });
-
-  // ===== Subscribe theo age group =====
-  socket.on('subscribe:drugs:age', (ageGroup) => {
-    console.log(`📡 Client subscribed to drugs by age ${ageGroup}:`, socket.id);
+    console.log(`📡 Client subscribed to check-ins ${userId}:`, socket.id);
     
-    const unsubscribe = db.collection('drugs')
-      .where('ageGroups', 'array-contains', ageGroup)
+    const unsubscribe = db.collection('users')
+      .doc(userId)
+      .collection('dailyCheckIns')
+      .orderBy('date', 'desc')
+      .limit(30)
       .onSnapshot(
         (snapshot) => {
-          const drugs = [];
+          const checkIns = [];
           snapshot.forEach((doc) => {
-            drugs.push({ id: doc.id, ...doc.data() });
+            checkIns.push({ id: doc.id, ...doc.data() });
           });
           
-          socket.emit('drugs:age:update', { 
+          socket.emit('user:checkins:update', { 
             success: true, 
-            data: drugs,
-            ageGroup 
+            data: checkIns 
           });
         },
         (error) => {
-          console.error('❌ Error in age filter listener:', error);
-          socket.emit('drugs:age:error', { error: error.message });
+          console.error('❌ Error in check-ins listener:', error);
+          socket.emit('user:checkins:error', { error: error.message });
         }
       );
     
-    listeners.set(`${socket.id}:drugs:age:${ageGroup}`, unsubscribe);
+    listeners.set(`${socket.id}:user:checkins:${userId}`, unsubscribe);
   });
 
-  // ===== Cleanup khi disconnect =====
+  // Cleanup on disconnect
   socket.on('disconnect', () => {
     console.log('❌ Client disconnected:', socket.id);
     
-    // Cleanup tất cả listeners của client này
     let cleanupCount = 0;
     listeners.forEach((unsubscribe, key) => {
       if (key.startsWith(socket.id)) {
@@ -189,7 +241,7 @@ io.on('connection', (socket) => {
   });
 });
 
-// ==================== REST API (Fallback) ====================
+// ==================== DRUGS API ====================
 
 // Get all drugs
 app.get('/api/drugs', async (req, res) => {
@@ -220,8 +272,8 @@ app.get('/api/drugs/:id', async (req, res) => {
   }
 });
 
-// Create drug
-app.post('/api/drugs', async (req, res) => {
+// Create drug (protected)
+app.post('/api/drugs', authenticateToken, async (req, res) => {
   try {
     const data = req.body;
     const docRef = await db.collection('drugs').add({
@@ -241,8 +293,8 @@ app.post('/api/drugs', async (req, res) => {
   }
 });
 
-// Update drug
-app.put('/api/drugs/:id', async (req, res) => {
+// Update drug (protected)
+app.put('/api/drugs/:id', authenticateToken, async (req, res) => {
   try {
     const { id } = req.params;
     const data = req.body;
@@ -262,8 +314,8 @@ app.put('/api/drugs/:id', async (req, res) => {
   }
 });
 
-// Delete drug
-app.delete('/api/drugs/:id', async (req, res) => {
+// Delete drug (protected)
+app.delete('/api/drugs/:id', authenticateToken, async (req, res) => {
   try {
     await db.collection('drugs').doc(req.params.id).delete();
     res.json({ 
@@ -273,6 +325,477 @@ app.delete('/api/drugs/:id', async (req, res) => {
   } catch (error) {
     console.error('Error:', error);
     res.status(500).json({ success: false, error: error.message });
+  }
+});
+
+// ==================== USER PROFILE API ====================
+
+// Get user profile
+app.get('/api/users/:uid/profile', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    // Kiểm tra quyền
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const userDoc = await db.collection('users').doc(uid).get();
+    
+    if (!userDoc.exists) {
+      return res.status(404).json({
+        success: false,
+        message: 'Không tìm thấy thông tin người dùng'
+      });
+    }
+    
+    const userData = userDoc.data();
+    
+    res.json({
+      success: true,
+      data: {
+        uid,
+        displayName: userData.displayName || '',
+        email: userData.email || req.user.email,
+        phone: userData.phone || '',
+        location: userData.location || '',
+        bio: userData.bio || '',
+        dateOfBirth: userData.dateOfBirth || '',
+        gender: userData.gender || '',
+        bloodType: userData.bloodType || '',
+        height: userData.height || '',
+        weight: userData.weight || '',
+        healthConditions: userData.healthConditions || [],
+        currentMedications: userData.currentMedications || [],
+        allergies: userData.allergies || [],
+        notifications: userData.notifications || {
+          medicationReminders: true,
+          drugInteractionAlerts: true,
+          healthTips: true,
+          newsletter: false
+        },
+        createdAt: userData.createdAt,
+        updatedAt: userData.updatedAt
+      }
+    });
+  } catch (error) {
+    console.error('Get user profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi lấy thông tin người dùng'
+    });
+  }
+});
+
+// Update user profile
+app.put('/api/users/:uid/profile', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const updateData = {};
+    const allowedFields = [
+      'displayName', 'phone', 'location', 'bio',
+      'dateOfBirth', 'gender', 'bloodType', 'height', 'weight'
+    ];
+    
+    allowedFields.forEach(field => {
+      if (req.body[field] !== undefined) {
+        updateData[field] = req.body[field];
+      }
+    });
+    
+    updateData.updatedAt = admin.firestore.FieldValue.serverTimestamp();
+    
+    await db.collection('users').doc(uid).set(updateData, { merge: true });
+    
+    res.json({
+      success: true,
+      message: 'Cập nhật thông tin thành công',
+      data: updateData
+    });
+  } catch (error) {
+    console.error('Update user profile error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi cập nhật thông tin'
+    });
+  }
+});
+
+// Add medication
+app.post('/api/users/:uid/medications', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const { drugId, name, time } = req.body;
+    
+    const medication = {
+      drugId,
+      name,
+      time,
+      dateAdded: new Date().toISOString()
+    };
+    
+    await db.collection('users').doc(uid).update({
+      currentMedications: admin.firestore.FieldValue.arrayUnion(medication),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Thêm thuốc thành công',
+      data: medication
+    });
+  } catch (error) {
+    console.error('Add medication error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi thêm thuốc'
+    });
+  }
+});
+
+// Remove medication
+app.delete('/api/users/:uid/medications/:index', authenticateToken, async (req, res) => {
+  try {
+    const { uid, index } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const userDoc = await db.collection('users').doc(uid).get();
+    const userData = userDoc.data();
+    const medications = userData.currentMedications || [];
+    
+    medications.splice(parseInt(index), 1);
+    
+    await db.collection('users').doc(uid).update({
+      currentMedications: medications,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Xóa thuốc thành công'
+    });
+  } catch (error) {
+    console.error('Remove medication error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi xóa thuốc'
+    });
+  }
+});
+
+// Add health condition
+app.post('/api/users/:uid/health-conditions', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const { condition } = req.body;
+    
+    await db.collection('users').doc(uid).update({
+      healthConditions: admin.firestore.FieldValue.arrayUnion(condition),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Thêm tình trạng sức khỏe thành công'
+    });
+  } catch (error) {
+    console.error('Add health condition error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi thêm tình trạng sức khỏe'
+    });
+  }
+});
+
+// Remove health condition
+app.delete('/api/users/:uid/health-conditions/:index', authenticateToken, async (req, res) => {
+  try {
+    const { uid, index } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const userDoc = await db.collection('users').doc(uid).get();
+    const userData = userDoc.data();
+    const conditions = userData.healthConditions || [];
+    
+    conditions.splice(parseInt(index), 1);
+    
+    await db.collection('users').doc(uid).update({
+      healthConditions: conditions,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Xóa tình trạng sức khỏe thành công'
+    });
+  } catch (error) {
+    console.error('Remove health condition error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi xóa tình trạng sức khỏe'
+    });
+  }
+});
+
+// Add allergy
+app.post('/api/users/:uid/allergies', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const { allergy } = req.body;
+    
+    await db.collection('users').doc(uid).update({
+      allergies: admin.firestore.FieldValue.arrayUnion(allergy),
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Thêm dị ứng thành công'
+    });
+  } catch (error) {
+    console.error('Add allergy error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi thêm dị ứng'
+    });
+  }
+});
+
+// Remove allergy
+app.delete('/api/users/:uid/allergies/:index', authenticateToken, async (req, res) => {
+  try {
+    const { uid, index } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const userDoc = await db.collection('users').doc(uid).get();
+    const userData = userDoc.data();
+    const allergies = userData.allergies || [];
+    
+    allergies.splice(parseInt(index), 1);
+    
+    await db.collection('users').doc(uid).update({
+      allergies: allergies,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Xóa dị ứng thành công'
+    });
+  } catch (error) {
+    console.error('Remove allergy error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi xóa dị ứng'
+    });
+  }
+});
+
+// Update notifications
+app.put('/api/users/:uid/notifications', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const notifications = req.body;
+    
+    await db.collection('users').doc(uid).update({
+      notifications,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+    
+    res.json({
+      success: true,
+      message: 'Cập nhật cài đặt thông báo thành công'
+    });
+  } catch (error) {
+    console.error('Update notifications error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi cập nhật thông báo'
+    });
+  }
+});
+
+// ==================== DAILY CHECK-IN API ====================
+
+// Create daily check-in
+app.post('/api/users/:uid/check-ins', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const { date, metrics, nutrition, medications } = req.body;
+    
+    const checkInData = {
+      date,
+      metrics,
+      nutrition,
+      medications: medications || [],
+      timestamp: new Date().toISOString()
+    };
+    
+    await db.collection('users')
+      .doc(uid)
+      .collection('dailyCheckIns')
+      .doc(date)
+      .set(checkInData);
+    
+    res.json({
+      success: true,
+      message: 'Lưu khảo sát hàng ngày thành công',
+      data: checkInData
+    });
+  } catch (error) {
+    console.error('Create check-in error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi lưu khảo sát'
+    });
+  }
+});
+
+// Get today's check-in
+app.get('/api/users/:uid/check-ins/today', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const today = new Date().toISOString().split('T')[0];
+    const checkInDoc = await db.collection('users')
+      .doc(uid)
+      .collection('dailyCheckIns')
+      .doc(today)
+      .get();
+    
+    if (!checkInDoc.exists) {
+      return res.json({
+        success: true,
+        data: null
+      });
+    }
+    
+    res.json({
+      success: true,
+      data: { id: checkInDoc.id, ...checkInDoc.data() }
+    });
+  } catch (error) {
+    console.error('Get today check-in error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi lấy thông tin khảo sát'
+    });
+  }
+});
+
+// Get check-in history
+app.get('/api/users/:uid/check-ins', authenticateToken, async (req, res) => {
+  try {
+    const { uid } = req.params;
+    
+    if (req.user.uid !== uid) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+    
+    const limit = parseInt(req.query.limit) || 30;
+    
+    const snapshot = await db.collection('users')
+      .doc(uid)
+      .collection('dailyCheckIns')
+      .orderBy('date', 'desc')
+      .limit(limit)
+      .get();
+    
+    const checkIns = [];
+    snapshot.forEach(doc => {
+      checkIns.push({ id: doc.id, ...doc.data() });
+    });
+    
+    res.json({
+      success: true,
+      data: checkIns,
+      count: checkIns.length
+    });
+  } catch (error) {
+    console.error('Get check-ins error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi lấy lịch sử khảo sát'
+    });
   }
 });
 
@@ -287,7 +810,7 @@ app.get('/health', (req, res) => {
   });
 });
 
-// Start server - Listen trên tất cả network interfaces
+// Start server
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`
@@ -296,6 +819,8 @@ server.listen(PORT, '0.0.0.0', () => {
 ║  📡 Socket.io realtime enabled        ║
 ║  🔥 Firestore connected               ║
 ║  🌐 Accessible from network           ║
+║  👤 User API enabled                  ║
+║  ❤️  Health API enabled                ║
 ╚════════════════════════════════════════╝
   `);
 });
