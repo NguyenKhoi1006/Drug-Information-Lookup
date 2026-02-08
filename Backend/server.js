@@ -25,6 +25,8 @@ app.use(compression());
 app.use(morgan('combined'));
 
 // Rate limiting
+app.set('trust proxy', true);
+
 const limiter = rateLimit({
   windowMs: 15 * 60 * 1000, // 15 minutes
   max: 100,
@@ -131,7 +133,10 @@ io.on('connection', (socket) => {
         
         snapshot.docChanges().forEach((change) => {
           const drugName = change.doc.data().name;
-          if (change.type === 'added') console.log('➕ New drug:', drugName);
+          if (change.type === 'added') { 
+            socket.emit('drug:changed', { 
+              type: 'added', 
+              data: { id: change.doc.id, ...change.doc.data() } }); }
           if (change.type === 'modified') {
             console.log('✏️  Modified drug:', drugName);
             socket.emit('drug:changed', {
@@ -155,6 +160,33 @@ io.on('connection', (socket) => {
     );
     
     listeners.set(`${socket.id}:drugs`, unsubscribe);
+  });
+
+  socket.on('subscribe:drug', (drugId) => {
+  if (!drugId) {
+    socket.emit('drug:error', { error: 'Drug ID is required' });
+    return;
+  }
+
+  console.log(`📡 Client subscribed to drug ${drugId}:`, socket.id);
+
+  const unsubscribe = db.collection('drugs').doc(drugId).onSnapshot(
+    (doc) => {
+      if (doc.exists) {
+        socket.emit('drug:update', {
+          success: true,
+          data: { id: doc.id, ...doc.data() }
+        });
+      } else {
+        socket.emit('drug:error', { error: 'Drug not found' });
+      }
+    },
+    (error) => {
+      socket.emit('drug:error', { error: error.message });
+    }
+  );
+
+  listeners.set(`${socket.id}:drug:${drugId}`, unsubscribe);
   });
 
   // Subscribe user profile realtime
