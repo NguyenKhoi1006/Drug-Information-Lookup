@@ -1,6 +1,8 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { Search, X, AlertCircle, CheckCircle, AlertTriangle, Activity } from 'lucide-react';
+import { Search, X, AlertCircle, CheckCircle, AlertTriangle, Activity, Shield, User, Heart } from 'lucide-react';
 import { useRealtimeDrugs, Drug, OrganRisk } from '../hooks/useRealtimeDrugs';
+import { useUserProfile } from '../hooks/Useuserprofile';
+import { useDrugAnalysis } from '../hooks/useDrugAnalysis';
 
 interface OrganEffect {
   name: string;
@@ -76,13 +78,18 @@ const convertOrganRisksToEffects = (organRisks: OrganRisk[]): Record<string, Org
 
 export default function DrugAnalysis() {
   const { drugs, loading, error } = useRealtimeDrugs();
+  const { profile } = useUserProfile();
   
-  // Unified states - chọn nhiều thuốc, hiển thị tác dụng của thuốc đầu tiên
+  // States
   const [selectedDrugs, setSelectedDrugs] = useState<Drug[]>([]);
   const [hoveredOrgan, setHoveredOrgan] = useState<string | null>(null);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
   const [searchTerm, setSearchTerm] = useState('');
+  const [selectedDrugForAnalysis, setSelectedDrugForAnalysis] = useState<Drug | null>(null);
   const searchContainerRef = useRef<HTMLDivElement>(null);
+
+  // Personalized analysis for selected drug
+  const { analysis, loading: analysisLoading, hasWarnings } = useDrugAnalysis(selectedDrugForAnalysis);
 
   // Close dropdown when clicking outside
   useEffect(() => {
@@ -102,13 +109,12 @@ export default function DrugAnalysis() {
     );
   }, [drugs, searchTerm, selectedDrugs]);
 
-  // Tổng hợp tác dụng của TẤT CẢ thuốc đã chọn
+  // Combined organ effects
   const organEffects = useMemo(() => {
     if (selectedDrugs.length === 0) return {};
     
     const combined: Record<string, OrganEffect & { drugs: string[] }> = {};
     
-    // Duyệt qua tất cả thuốc
     selectedDrugs.forEach(drug => {
       const effects = convertOrganRisksToEffects(drug.organRisks);
       
@@ -120,12 +126,10 @@ export default function DrugAnalysis() {
             description: `${drug.name}: ${effect.description}`
           };
         } else {
-          // Nếu đã có, chọn mức độ nguy hiểm cao nhất
           const severityOrder: Record<string, number> = { 'safe': 1, 'caution': 2, 'danger': 3 };
           if (severityOrder[effect.safetyLevel] > severityOrder[combined[organ].safetyLevel]) {
             combined[organ].safetyLevel = effect.safetyLevel;
           }
-          // Gộp description và danh sách thuốc
           combined[organ].description += `\n\n${drug.name}: ${effect.description}`;
           combined[organ].drugs.push(drug.name);
         }
@@ -139,8 +143,11 @@ export default function DrugAnalysis() {
     if (selectedDrugs.length > 0) {
       const firstOrgan = Object.keys(organEffects)[0];
       setHoveredOrgan(firstOrgan || null);
+      // Set first drug for personalized analysis
+      setSelectedDrugForAnalysis(selectedDrugs[0]);
     } else {
       setHoveredOrgan(null);
+      setSelectedDrugForAnalysis(null);
     }
   }, [selectedDrugs, organEffects]);
 
@@ -243,7 +250,7 @@ export default function DrugAnalysis() {
 
           {/* Dropdown */}
           {isSearchOpen && searchTerm && filteredDrugs.length > 0 && (
-            <div className="absolute left-4 right-4 mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-50 max-h-64 overflow-y-auto">
+            <div className="absolute mt-2 bg-white border border-slate-200 rounded-lg shadow-lg z-50 max-h-50 overflow-y-auto w-[400px]">
               {filteredDrugs.slice(0, 8).map(drug => (
                 <button
                   key={drug.id}
@@ -272,7 +279,10 @@ export default function DrugAnalysis() {
               {selectedDrugs.map((drug, idx) => (
                 <div
                   key={drug.id}
-                  className="flex items-center justify-between p-3 bg-white border border-slate-200 rounded-lg hover:border-emerald-300 transition-colors"
+                  className={`flex items-center justify-between p-3 bg-white border rounded-lg hover:border-emerald-300 transition-colors cursor-pointer ${
+                    selectedDrugForAnalysis?.id === drug.id ? 'border-emerald-500 bg-emerald-50' : 'border-slate-200'
+                  }`}
+                  onClick={() => setSelectedDrugForAnalysis(drug)}
                 >
                   <div className="flex-1 min-w-0">
                     <p className="font-medium text-slate-900 text-sm truncate">
@@ -281,7 +291,10 @@ export default function DrugAnalysis() {
                     <p className="text-xs text-slate-500 truncate">{drug.sort}</p>
                   </div>
                   <button
-                    onClick={() => removeDrug(drug.id)}
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      removeDrug(drug.id);
+                    }}
                     className="ml-2 p-1.5 hover:bg-red-50 rounded-lg transition-colors flex-shrink-0"
                   >
                     <X className="w-4 h-4 text-red-600" />
@@ -337,7 +350,6 @@ export default function DrugAnalysis() {
 
       {/* Center Content */}
       <div className="flex-1 flex flex-col order-last lg:order-none">
-        {/* Body Diagram - Always show if there's a drug */}
         <div className="flex flex-col items-center justify-center flex-1 py-6 lg:py-0">
           <div className="w-full max-w-2xl px-4 lg:px-0">
             {/* Title */}
@@ -493,7 +505,7 @@ export default function DrugAnalysis() {
               </svg>
 
               {/* Legend */}
-              <div className="flex flex-wrap justify-center gap-4 lg:gap-6 mb-4 pt-3 px-4" style={{ scale: '1 lg:1.25' }}>
+              <div className="flex flex-wrap justify-center gap-4 lg:gap-6 mb-4 pt-3 px-4">
                 <div className="flex items-center gap-2">
                   <div className="w-3 h-3 rounded" style={{ backgroundColor: safetyConfig.safe.bg, border: `2px solid ${safetyConfig.safe.border}` }} />
                   <span className="text-xs font-medium text-slate-700">An toàn</span>
@@ -512,9 +524,11 @@ export default function DrugAnalysis() {
         </div>
       </div>
 
-      {/* Right Panel - Organ Details & Interactions */}
+      {/* Right Panel - Personalized Warnings */}
       <div className="w-full lg:w-1/3 flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm max-h-[600px] lg:max-h-none">
         <div className="flex-1 overflow-y-auto">
+          
+
           {/* Organ Effects Section */}
           {hoveredEffect ? (
             <>
@@ -555,20 +569,164 @@ export default function DrugAnalysis() {
                 </div>
               </div>
 
-              <div className="px-4 lg:px-6 py-4 lg:py-5 border-b border-slate-200">
-                <div className="flex items-start gap-3 p-3 lg:p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
-                  <CheckCircle className="w-4 lg:w-5 h-4 lg:h-5 text-emerald-600 mt-0.5 flex-shrink-0" />
-                  <div>
-                    <h4 className="text-xs lg:text-sm font-bold text-emerald-900 mb-1">An toàn với hồ sơ của bạn</h4>
-                    <p className="text-xs lg:text-sm text-emerald-800">Các thuốc đã chọn không có cảnh báo đặc biệt dựa trên hồ sơ sức khỏe của bạn.</p>
+              {/* PERSONALIZED ANALYSIS SECTION */}
+              {analysisLoading ? (
+                <div className="px-4 lg:px-6 py-8 text-center">
+                  <div className="w-8 h-8 border-3 border-emerald-500 border-t-transparent rounded-full animate-spin mx-auto mb-2"></div>
+                  <p className="text-xs text-slate-500">Đang phân tích hồ sơ...</p>
+                </div>
+              ) : analysis ? (
+                <div className="px-4 lg:px-6 py-4 lg:py-5 border-b border-slate-200">
+                  {/* Overall Safety */}
+                  <div className={`rounded-lg p-3 lg:p-4 mb-4 ${
+                    analysis.safetyOverview.overallRiskLevel === 'critical' ? 'bg-red-50 border-2 border-red-300' :
+                    analysis.safetyOverview.overallRiskLevel === 'danger' ? 'bg-orange-50 border-2 border-orange-300' :
+                    analysis.safetyOverview.overallRiskLevel === 'caution' ? 'bg-yellow-50 border-2 border-yellow-300' :
+                    'bg-green-50 border-2 border-green-300'
+                  }`}>
+                    <div className="flex items-start gap-3">
+                      {analysis.safetyOverview.overallRiskLevel === 'critical' || analysis.safetyOverview.overallRiskLevel === 'danger' ? (
+                        <AlertCircle className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                          analysis.safetyOverview.overallRiskLevel === 'critical' ? 'text-red-600' : 'text-orange-600'
+                        }`} />
+                      ) : analysis.safetyOverview.overallRiskLevel === 'caution' ? (
+                        <AlertTriangle className="w-5 h-5 text-yellow-600 mt-0.5 flex-shrink-0" />
+                      ) : (
+                        <CheckCircle className="w-5 h-5 text-green-600 mt-0.5 flex-shrink-0" />
+                      )}
+                      <div className="flex-1">
+                        <h4 className={`text-sm font-bold mb-1 ${
+                          analysis.safetyOverview.overallRiskLevel === 'critical' ? 'text-red-900' :
+                          analysis.safetyOverview.overallRiskLevel === 'danger' ? 'text-orange-900' :
+                          analysis.safetyOverview.overallRiskLevel === 'caution' ? 'text-yellow-900' :
+                          'text-green-900'
+                        }`}>
+                          {analysis.safetyOverview.canUse ? 'Có thể sử dụng' : 'Không nên sử dụng'}
+                        </h4>
+                        <p className={`text-xs leading-relaxed ${
+                          analysis.safetyOverview.overallRiskLevel === 'critical' ? 'text-red-800' :
+                          analysis.safetyOverview.overallRiskLevel === 'danger' ? 'text-orange-800' :
+                          analysis.safetyOverview.overallRiskLevel === 'caution' ? 'text-yellow-800' :
+                          'text-green-800'
+                        }`}>
+                          {analysis.safetyOverview.generalRecommendation}
+                        </p>
+                      </div>
+                    </div>
+                  </div>
+
+                  {/* Warning Counts */}
+                  {hasWarnings && (
+                    <div className="grid grid-cols-3 gap-2 mb-4">
+                      <div className="text-center p-2 bg-slate-50 rounded-lg border border-slate-200">
+                        <p className="text-lg font-bold text-red-600">{analysis.safetyOverview.warningCount.allergies}</p>
+                        <p className="text-[10px] text-slate-600">Dị ứng</p>
+                      </div>
+                      <div className="text-center p-2 bg-slate-50 rounded-lg border border-slate-200">
+                        <p className="text-lg font-bold text-orange-600">{analysis.safetyOverview.warningCount.interactions}</p>
+                        <p className="text-[10px] text-slate-600">Tương tác</p>
+                      </div>
+                      <div className="text-center p-2 bg-slate-50 rounded-lg border border-slate-200">
+                        <p className="text-lg font-bold text-amber-600">{analysis.safetyOverview.warningCount.contraindications}</p>
+                        <p className="text-[10px] text-slate-600">Chống chỉ định</p>
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Allergy Warnings */}
+                  {analysis.allergyWarnings.length > 0 && (
+                    <div className="mb-4">
+                      <h5 className="text-xs font-bold text-slate-900 mb-2 flex items-center gap-2">
+                        <AlertCircle className="w-3.5 h-3.5 text-red-600" />
+                        Cảnh báo dị ứng
+                      </h5>
+                      <div className="space-y-2">
+                        {analysis.allergyWarnings.map((warning, idx) => (
+                          <div key={idx} className="p-3 bg-red-50 border-l-4 border-red-500 rounded-r-lg">
+                            <p className="text-xs font-bold text-red-900 mb-1">
+                              ⚠️ Dị ứng với: {warning.allergen}
+                            </p>
+                            <p className="text-xs text-red-800 leading-relaxed">{warning.recommendation}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Drug Interactions */}
+                  {analysis.drugInteractions.length > 0 && (
+                    <div className="mb-4">
+                      <h5 className="text-xs font-bold text-slate-900 mb-2 flex items-center gap-2">
+                        <AlertTriangle className="w-3.5 h-3.5 text-orange-600" />
+                        Tương tác với thuốc đang dùng
+                      </h5>
+                      <div className="space-y-2">
+                        {analysis.drugInteractions.map((interaction, idx) => (
+                          <div 
+                            key={idx} 
+                            className={`p-3 rounded-lg border-l-4 ${
+                              interaction.severityLevel === 'severe' || interaction.severityLevel === 'major'
+                                ? 'bg-red-50 border-red-500'
+                                : 'bg-orange-50 border-orange-500'
+                            }`}
+                          >
+                            <p className="text-xs font-bold text-slate-900 mb-1">
+                              💊 {interaction.interactingDrugName}
+                            </p>
+                            <p className="text-xs text-slate-700 mb-2">{interaction.effect}</p>
+                            <p className="text-xs text-slate-600 italic">{interaction.recommendation}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {/* Contraindications */}
+                  {analysis.contraindicationWarnings.length > 0 && (
+                    <div className="mb-4">
+                      <h5 className="text-xs font-bold text-slate-900 mb-2 flex items-center gap-2">
+                        <Shield className="w-3.5 h-3.5 text-amber-600" />
+                        Cảnh báo với tình trạng sức khỏe
+                      </h5>
+                      <div className="space-y-2">
+                        {analysis.contraindicationWarnings.map((warning, idx) => (
+                          <div 
+                            key={idx} 
+                            className={`p-3 rounded-lg border-l-4 ${
+                              warning.severityLevel === 'absolute_contraindicated'
+                                ? 'bg-red-50 border-red-500'
+                                : warning.severityLevel === 'contraindicated'
+                                ? 'bg-orange-50 border-orange-500'
+                                : 'bg-yellow-50 border-yellow-500'
+                            }`}
+                          >
+                            <p className="text-xs font-bold text-slate-900 mb-1">
+                              🏥 {warning.condition}
+                            </p>
+                            <p className="text-xs text-slate-700 mb-2">{warning.reason}</p>
+                            <p className="text-xs text-slate-600 italic">{warning.recommendation}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : profile && selectedDrugForAnalysis ? (
+                <div className="px-4 lg:px-6 py-4 lg:py-5 border-b border-slate-200">
+                  <div className="flex items-start gap-3 p-3 lg:p-4 bg-emerald-50 border border-emerald-200 rounded-lg">
+                    <CheckCircle className="w-4 lg:w-5 h-4 lg:h-5 text-emerald-600 mt-0.5 flex-shrink-0" />
+                    <div>
+                      <h4 className="text-xs lg:text-sm font-bold text-emerald-900 mb-1">An toàn với hồ sơ của bạn</h4>
+                      <p className="text-xs lg:text-sm text-emerald-800">Không phát hiện cảnh báo đặc biệt dựa trên hồ sơ sức khỏe của bạn.</p>
+                    </div>
                   </div>
                 </div>
-              </div>
+              ) : null}
             </>
           ) : selectedDrugs.length > 0 ? (
             <>
               <div className="px-4 lg:px-6 py-4 lg:py-6 border-b border-slate-200">
-                <h2 className="text-xl lg:text-2xl font-bold text-slate-900">Chi tiết tác dụng</h2>
+                <h2 className="text-xl lg:text-2xl font-bold text-slate-900">Chi tiết phân tích</h2>
               </div>
               <div className="flex items-center justify-center py-12 lg:py-16">
                 <p className="text-slate-400 text-sm text-center px-4">

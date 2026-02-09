@@ -17,6 +17,13 @@ interface DrugDetailModalProps {
   onClose: () => void;
 }
 
+interface Contraindication {
+  condition: string;
+  severityLevel: 'warning' | 'contraindicated' | 'absolute_contraindicated';
+  reason: string;
+  recommendation: string;
+}
+
 export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
   const { drug, loading, error } = useRealtimeDrug(drugId);
 
@@ -53,6 +60,13 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
   const safety = safetyConfig[safetyLevel];
   const SafetyIcon = safety.icon;
 
+  // ✅ Chuẩn hoá contraindications thành string để render
+  const contraindicationText = Array.isArray(drug?.contraindications)
+    ? drug.contraindications
+        .map((c: Contraindication) => `• ${c.condition}: ${c.reason}`)
+        .join('\n')
+    : drug?.contraindications || 'N/A';
+
   return (
     <div 
       className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4 backdrop-blur-sm"
@@ -65,10 +79,10 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
         {/* Loading State */}
         {loading && (
           <div className="flex flex-col items-center justify-center py-20">
-          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-          <p className=" text-lg font-medium">Đang tải dữ liệu...</p>
-          <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
-        </div>
+            <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+            <p className=" text-lg font-medium">Đang tải dữ liệu...</p>
+            <p className="text-slate-500 text-sm mt-2">Vui lòng đợi trong giây lát</p>
+          </div>
         )}
 
         {/* Error State */}
@@ -88,7 +102,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
         {/* Content */}
         {drug && !loading && !error && (
           <>
-            {/* Header with gradient background */}
+            {/* Header */}
             <div className={`bg-gradient-to-r ${safety.headerBg} px-8 py-8 border-b border-slate-200`}>
               <div className="flex items-start justify-between gap-4 mb-4">
                 <div className="flex-1">
@@ -115,46 +129,15 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
               </div>
             </div>
 
-            {/* Scrollable Content */}
+            {/* Body */}
             <div className="overflow-y-auto flex-1 px-8 py-8">
-              {/* Info Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-                {/* Classification */}
-                <Section 
-                  icon={Pill}
-                  title="Phân loại dược lý"
-                  content={drug.classification || 'N/A'}
-                  color="teal"
-                />
-
-                {/* Suitable For */}
-                <Section 
-                  icon={Users}
-                  title="Phù hợp cho"
-                  content={drug.suitableFor || 'N/A'}
-                  color="blue"
-                />
-
-                {/* Instructions */}
-                <Section 
-                  icon={BookOpen}
-                  title="Hướng dẫn sử dụng"
-                  content={drug.instructions || 'N/A'}
-                  color="indigo"
-                  fullWidth
-                />
-
-                {/* Contraindications */}
-                <Section 
-                  icon={AlertCircle}
-                  title="Chống chỉ định"
-                  content={drug.contraindications || 'N/A'}
-                  color="orange"
-                  fullWidth
-                />
+                <Section icon={Pill} title="Phân loại dược lý" content={drug.classification || 'N/A'} color="teal" />
+                <Section icon={Users} title="Phù hợp cho" content={drug.suitableFor || 'N/A'} color="blue" />
+                <Section icon={BookOpen} title="Hướng dẫn sử dụng" content={drug.instructions || 'N/A'} color="indigo" fullWidth />
+                <Section icon={AlertCircle} title="Chống chỉ định" content={contraindicationText} color="orange" fullWidth />
               </div>
 
-              {/* Warning Section - Full width */}
               {drug.warning && (
                 <div className="mb-6 p-5 bg-gradient-to-br from-red-50 to-orange-50 border-2 border-red-300 rounded-xl">
                   <div className="flex items-start gap-3">
@@ -167,7 +150,6 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                 </div>
               )}
 
-              {/* Organ Risks */}
               {drug.organRisks && drug.organRisks.length > 0 && (
                 <div className="mb-6">
                   <h3 className="text-lg font-bold text-slate-900 mb-3 flex items-center gap-2">
@@ -175,7 +157,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                     Ảnh hưởng lên cơ quan
                   </h3>
                   <div className="space-y-2">
-                    {drug.organRisks.map((risk, idx) => {
+                    {drug.organRisks.map((risk: any, idx: number) => {
                       const riskColor = risk.riskLevel === 'safe' 
                         ? 'bg-emerald-50 border-emerald-300 text-emerald-700'
                         : risk.riskLevel === 'caution'
@@ -193,16 +175,12 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                 </div>
               )}
 
-              {/* Interaction Tags */}
               {drug.interactionTags && drug.interactionTags.length > 0 && (
                 <div className="mb-6">
                   <h3 className="text-lg font-bold text-slate-900 mb-3">🔗 Tương tác thuốc</h3>
                   <div className="flex flex-wrap gap-2">
-                    {drug.interactionTags.map((tag, idx) => (
-                      <span 
-                        key={idx} 
-                        className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-full text-sm font-medium hover:bg-slate-200 transition-colors"
-                      >
+                    {drug.interactionTags.map((tag: string, idx: number) => (
+                      <span key={idx} className="px-3 py-1.5 bg-slate-100 text-slate-700 rounded-full text-sm font-medium">
                         {tag}
                       </span>
                     ))}
@@ -210,19 +188,18 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                 </div>
               )}
 
-              {/* Age Groups */}
               {drug.ageGroups && drug.ageGroups.length > 0 && (
                 <div className="mb-6">
                   <h3 className="text-lg font-bold text-slate-900 mb-3">👥 Nhóm tuổi phù hợp</h3>
                   <div className="flex flex-wrap gap-2">
-                    {drug.ageGroups.map((group, idx) => {
-                      const groupLabel = group === 'children' ? '👶 Trẻ em' : group === 'adults' ? '👨 Người lớn' : '👴 Người cao tuổi';
+                    {drug.ageGroups.map((group: string, idx: number) => {
+                      const label =
+                        group === 'children' ? '👶 Trẻ em' :
+                        group === 'adults' ? '👨 Người lớn' :
+                        '👴 Người cao tuổi';
                       return (
-                        <span 
-                          key={idx} 
-                          className="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-sm font-medium border border-emerald-300"
-                        >
-                          {groupLabel}
+                        <span key={idx} className="px-3 py-1.5 bg-emerald-100 text-emerald-700 rounded-full text-sm font-medium border border-emerald-300">
+                          {label}
                         </span>
                       );
                     })}
@@ -230,7 +207,6 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                 </div>
               )}
 
-              {/* Disclaimer */}
               <div className="mt-8 pt-6 border-t border-slate-200">
                 <div className="bg-blue-50 border border-blue-300 rounded-xl p-4">
                   <div className="flex gap-3">
@@ -245,6 +221,7 @@ export function DrugDetailModal({ drugId, onClose }: DrugDetailModalProps) {
                   </div>
                 </div>
               </div>
+
             </div>
           </>
         )}
@@ -281,10 +258,8 @@ function Section({ icon: Icon, title, content, color, fullWidth }: SectionProps)
       <div className="flex items-start gap-3">
         <Icon className={`w-5 h-5 ${iconColor[color]} flex-shrink-0 mt-0.5`} />
         <div className="flex-1 min-w-0">
-          <h3 className="font-semibold text-slate-900 mb-1.5 text-sm">
-            {title}
-          </h3>
-          <p className="text-slate-700 text-sm leading-relaxed line-clamp-3">
+          <h3 className="font-semibold text-slate-900 mb-1.5 text-sm">{title}</h3>
+          <p className="text-slate-700 text-sm leading-relaxed whitespace-pre-line">
             {content}
           </p>
         </div>

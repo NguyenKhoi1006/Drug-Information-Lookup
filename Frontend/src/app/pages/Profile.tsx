@@ -1,9 +1,11 @@
 import { useState, useEffect, useMemo } from "react";
 import { useAuth } from "../../contexts/AuthContext";
-import { doc, getDoc, setDoc, updateDoc } from "firebase/firestore";
+import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from "../../config/firebase";
 import { useRealtimeDrugs } from "../hooks/useRealtimeDrugs";
 import type { Drug } from "../hooks/useRealtimeDrugs";
+import { useUserProfile } from "../hooks/Useuserprofile";
+import type { UserProfile as UserProfileType } from "../hooks/Useuserprofile";
 import {
   User,
   Mail,
@@ -30,34 +32,7 @@ import {
   UtensilsCrossed,
   Clock,
 } from "lucide-react";
-
-interface UserProfile {
-  displayName: string;
-  email: string;
-  phone: string;
-  location: string;
-  bio: string;
-  dateOfBirth: string;
-  gender: string;
-  bloodType: string;
-  height: string;
-  weight: string;
-  joinDate: string;
-  healthConditions: string[];
-  currentMedications: Array<{
-    drugId: string;
-    name: string;
-    time: string;
-    dateAdded: string;
-  }>;
-  allergies: string[];
-  notifications: {
-    medicationReminders: boolean;
-    drugInteractionAlerts: boolean;
-    healthTips: boolean;
-    newsletter: boolean;
-  };
-}
+import { describe } from "node:test";
 
 interface DailyCheckIn {
   date: string;
@@ -76,34 +51,26 @@ interface DailyCheckIn {
   timestamp: string;
 }
 
-const DEFAULT_PROFILE: UserProfile = {
-  displayName: "",
-  email: "",
-  phone: "",
-  location: "",
-  bio: "",
-  dateOfBirth: "",
-  gender: "",
-  bloodType: "",
-  height: "",
-  weight: "",
-  joinDate: "",
-  healthConditions: [],
-  currentMedications: [],
-  allergies: [],
-  notifications: {
-    medicationReminders: true,
-    drugInteractionAlerts: true,
-    healthTips: true,
-    newsletter: false,
-  },
-};
-
 export default function UserProfilePage() {
   const [isEditing, setIsEditing] = useState(false);
-  const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const { currentUser } = useAuth();
+
+  // Sử dụng hook để quản lý user profile
+  const {
+    profile: profileData,
+    loading,
+    error: profileError,
+    updateProfile,
+    addMedication: addMedicationAPI,
+    removeMedication: removeMedicationAPI,
+    addHealthCondition: addHealthConditionAPI,
+    removeHealthCondition: removeHealthConditionAPI,
+    addAllergy: addAllergyAPI,
+    removeAllergy: removeAllergyAPI,
+    updateNotifications: updateNotificationsAPI,
+    refetch: refetchProfile
+  } = useUserProfile();
 
   // Modal states
   const [showMedicationModal, setShowMedicationModal] = useState(false);
@@ -115,8 +82,8 @@ export default function UserProfilePage() {
   const [medicationSearchTerm, setMedicationSearchTerm] = useState("");
   const [selectedDrug, setSelectedDrug] = useState<Drug | null>(null);
 
-  const [profileData, setProfileData] = useState<UserProfile>(DEFAULT_PROFILE);
-  const [editData, setEditData] = useState<UserProfile>(DEFAULT_PROFILE);
+  // Edit data state - dùng để edit form
+  const [editData, setEditData] = useState<Partial<UserProfileType>>({});
 
   // Daily check-in data
   const [todayCheckIn, setTodayCheckIn] = useState<DailyCheckIn | null>(null);
@@ -133,52 +100,29 @@ export default function UserProfilePage() {
       .slice(0, 10);
   }, [drugs, medicationSearchTerm]);
 
-  // Load user profile and today's check-in from Firestore
+  // Sync editData với profileData khi profile thay đổi
   useEffect(() => {
-    async function loadUserData() {
+    if (profileData) {
+      setEditData({
+        displayName: profileData.displayName,
+        phone: profileData.phone,
+        location: profileData.location,
+        bio: profileData.bio,
+        dateOfBirth: profileData.dateOfBirth,
+        gender: profileData.gender,
+        bloodType: profileData.bloodType,
+        height: profileData.height,
+        weight: profileData.weight,
+      });
+    }
+  }, [profileData]);
+
+  // Load today's check-in from Firestore (vẫn giữ trực tiếp vì chưa có API)
+  useEffect(() => {
+    async function loadTodayCheckIn() {
       if (!currentUser) return;
 
       try {
-        setLoading(true);
-        const userDocRef = doc(db, "users", currentUser.uid);
-        const userDoc = await getDoc(userDocRef);
-
-        if (userDoc.exists()) {
-          const data = userDoc.data();
-          const profile: UserProfile = {
-            displayName: data.displayName || currentUser.displayName || "",
-            email: currentUser.email || "",
-            phone: data.phone || "",
-            location: data.location || "",
-            bio: data.bio || "",
-            dateOfBirth: data.dateOfBirth || "",
-            gender: data.gender || "",
-            bloodType: data.bloodType || "",
-            height: data.height || "",
-            weight: data.weight || "",
-            joinDate: data.createdAt
-              ? new Date(data.createdAt).toLocaleDateString("vi-VN")
-              : "",
-            healthConditions: data.healthConditions || [],
-            currentMedications: data.currentMedications || [],
-            allergies: data.allergies || [],
-            notifications: data.notifications || DEFAULT_PROFILE.notifications,
-          };
-
-          setProfileData(profile);
-          setEditData(profile);
-        } else {
-          const newProfile = {
-            ...DEFAULT_PROFILE,
-            displayName: currentUser.displayName || "",
-            email: currentUser.email || "",
-            joinDate: new Date().toLocaleDateString("vi-VN"),
-          };
-          setProfileData(newProfile);
-          setEditData(newProfile);
-        }
-
-        // Load today's check-in
         const today = new Date().toISOString().split('T')[0];
         const checkInDocRef = doc(db, 'users', currentUser.uid, 'dailyCheckIns', today);
         const checkInDoc = await getDoc(checkInDocRef);
@@ -195,16 +139,14 @@ export default function UserProfilePage() {
           setTodayCheckIn(null);
         }
       } catch (error) {
-        console.error("Error loading user data:", error);
-      } finally {
-        setLoading(false);
+        console.error("Error loading today's check-in:", error);
       }
     }
 
-    loadUserData();
+    loadTodayCheckIn();
   }, [currentUser]);
 
-  const handleEditChange = (field: keyof UserProfile, value: any) => {
+  const handleEditChange = (field: string, value: any) => {
     setEditData({ ...editData, [field]: value });
   };
 
@@ -213,30 +155,16 @@ export default function UserProfilePage() {
 
     try {
       setSaving(true);
-      const userDocRef = doc(db, "users", currentUser.uid);
-
-      await setDoc(
-        userDocRef,
-        {
-          displayName: editData.displayName,
-          phone: editData.phone,
-          location: editData.location,
-          bio: editData.bio,
-          dateOfBirth: editData.dateOfBirth,
-          gender: editData.gender,
-          bloodType: editData.bloodType,
-          height: editData.height,
-          weight: editData.weight,
-          healthConditions: editData.healthConditions,
-          currentMedications: editData.currentMedications,
-          allergies: editData.allergies,
-          updatedAt: new Date().toISOString(),
-        },
-        { merge: true }
-      );
-
-      setProfileData(editData);
-      setIsEditing(false);
+      
+      // Gọi API để update profile
+      const result = await updateProfile(editData);
+      
+      if (result.success) {
+        setIsEditing(false);
+        // Profile sẽ tự động reload qua hook
+      } else {
+        alert(result.message || "Không thể lưu thông tin. Vui lòng thử lại.");
+      }
     } catch (error) {
       console.error("Error saving profile:", error);
       alert("Không thể lưu thông tin. Vui lòng thử lại.");
@@ -246,32 +174,38 @@ export default function UserProfilePage() {
   };
 
   const handleCancel = () => {
-    setEditData(profileData);
+    // Reset editData về profileData
+    if (profileData) {
+      setEditData({
+        displayName: profileData.displayName,
+        phone: profileData.phone,
+        location: profileData.location,
+        bio: profileData.bio,
+        dateOfBirth: profileData.dateOfBirth,
+        gender: profileData.gender,
+        bloodType: profileData.bloodType,
+        height: profileData.height,
+        weight: profileData.weight,
+      });
+    }
     setIsEditing(false);
   };
 
   const handleNotificationChange = async (
-    key: keyof UserProfile["notifications"],
+    key: keyof UserProfileType["notifications"],
     value: boolean
   ) => {
-    if (!currentUser) return;
+    if (!currentUser || !profileData) return;
 
     const newNotifications = { ...profileData.notifications, [key]: value };
 
     try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        notifications: newNotifications,
-      });
-
-      setProfileData({
-        ...profileData,
-        notifications: newNotifications,
-      });
-      setEditData({
-        ...editData,
-        notifications: newNotifications,
-      });
+      const result = await updateNotificationsAPI(newNotifications);
+      
+      if (!result.success) {
+        console.error("Error updating notifications:", result.message);
+      }
+      // Profile sẽ tự động reload qua hook
     } catch (error) {
       console.error("Error updating notifications:", error);
     }
@@ -280,36 +214,30 @@ export default function UserProfilePage() {
   const addHealthCondition = async (condition: string) => {
     if (!currentUser || !condition.trim()) return;
 
-    const newConditions = [...profileData.healthConditions, condition.trim()];
-
     try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        healthConditions: newConditions,
-      });
-
-      setProfileData({ ...profileData, healthConditions: newConditions });
-      setEditData({ ...editData, healthConditions: newConditions });
+      const result = await addHealthConditionAPI(condition.trim());
+      
+      if (!result.success) {
+        console.error("Error adding health condition:", result.message);
+      }
+      // Profile sẽ tự động reload qua hook
     } catch (error) {
       console.error("Error adding health condition:", error);
     }
   };
 
   const removeHealthCondition = async (index: number) => {
-    if (!currentUser) return;
+    if (!currentUser || !profileData) return;
 
-    const newConditions = profileData.healthConditions.filter(
-      (_, i) => i !== index
-    );
+    const condition = profileData.healthConditions[index];
+    if (!condition) return;
 
     try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        healthConditions: newConditions,
-      });
+      const result = await removeHealthConditionAPI(condition);
 
-      setProfileData({ ...profileData, healthConditions: newConditions });
-      setEditData({ ...editData, healthConditions: newConditions });
+      if (!result.success) {
+        console.error("Error removing health condition:", result.message);
+      }
     } catch (error) {
       console.error("Error removing health condition:", error);
     }
@@ -318,38 +246,35 @@ export default function UserProfilePage() {
   const addAllergy = async (allergy: string) => {
     if (!currentUser || !allergy.trim()) return;
 
-    const newAllergies = [...profileData.allergies, allergy.trim()];
-
     try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        allergies: newAllergies,
-      });
-
-      setProfileData({ ...profileData, allergies: newAllergies });
-      setEditData({ ...editData, allergies: newAllergies });
+      const result = await addAllergyAPI(allergy.trim());
+      
+      if (!result.success) {
+        console.error("Error adding allergy:", result.message);
+      }
+      // Profile sẽ tự động reload qua hook
     } catch (error) {
       console.error("Error adding allergy:", error);
     }
   };
 
   const removeAllergy = async (index: number) => {
-    if (!currentUser) return;
+    if (!currentUser || !profileData) return;
 
-    const newAllergies = profileData.allergies.filter((_, i) => i !== index);
+    const allergy = profileData.allergies[index];
+    if (!allergy) return;
 
     try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        allergies: newAllergies,
-      });
+      const result = await removeAllergyAPI(allergy);
 
-      setProfileData({ ...profileData, allergies: newAllergies });
-      setEditData({ ...editData, allergies: newAllergies });
+      if (!result.success) {
+        console.error("Error removing allergy:", result.message);
+      }
     } catch (error) {
       console.error("Error removing allergy:", error);
     }
   };
+
 
   const addMedication = async (medication: {
     drugId: string;
@@ -358,84 +283,50 @@ export default function UserProfilePage() {
   }) => {
     if (!currentUser || !medication.name.trim()) return;
 
-    const medicationWithDate = {
-      ...medication,
-      dateAdded: new Date().toISOString(),
-    };
-
-    const newMedications = [...profileData.currentMedications, medicationWithDate];
-
     try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        currentMedications: newMedications,
-      });
-
-      setProfileData({ ...profileData, currentMedications: newMedications });
-      setEditData({ ...editData, currentMedications: newMedications });
+      const result = await addMedicationAPI(medication);
+      
+      if (!result.success) {
+        console.error("Error adding medication:", result.message);
+      }
+      // Profile sẽ tự động reload qua hook
     } catch (error) {
       console.error("Error adding medication:", error);
     }
   };
 
-  const removeMedication = async (index: number) => {
-    if (!currentUser) return;
+const removeMedication = async (drugId: string) => {
+  if (!currentUser || !profileData) return;
 
-    const newMedications = profileData.currentMedications.filter(
-      (_, i) => i !== index
-    );
+  try {
+    const result = await removeMedicationAPI(drugId);
 
-    try {
-      const userDocRef = doc(db, "users", currentUser.uid);
-      await updateDoc(userDocRef, {
-        currentMedications: newMedications,
-      });
-
-      setProfileData({ ...profileData, currentMedications: newMedications });
-      setEditData({ ...editData, currentMedications: newMedications });
-    } catch (error) {
-      console.error("Error removing medication:", error);
+    if (!result.success) {
+      console.error("Error removing medication:", result.message);
     }
-  };
+  } catch (error) {
+    console.error("Error removing medication:", error);
+  }
+};
+
+
 
   // Sync medications from daily check-in to profile medications
   const syncMedicationsFromCheckIn = async (checkInMedications: string[]) => {
-    if (!currentUser) return;
+    if (!currentUser || !profileData) return;
 
     const existingMedNames = profileData.currentMedications.map(m => m.name);
-    const newMeds: Array<{
-      drugId: string;
-      name: string;
-      time: string;
-      dateAdded: string;
-    }> = [];
-
+    
     for (const medName of checkInMedications) {
       if (!existingMedNames.includes(medName)) {
         // Find drug info from database
         const drug = drugs.find(d => d.name === medName);
-        newMeds.push({
+        
+        await addMedicationAPI({
           drugId: drug?.id || '',
           name: medName,
           time: 'Từ khảo sát hàng ngày',
-          dateAdded: new Date().toISOString(),
         });
-      }
-    }
-
-    if (newMeds.length > 0) {
-      const updatedMedications = [...profileData.currentMedications, ...newMeds];
-      
-      try {
-        const userDocRef = doc(db, "users", currentUser.uid);
-        await updateDoc(userDocRef, {
-          currentMedications: updatedMedications,
-        });
-
-        setProfileData({ ...profileData, currentMedications: updatedMedications });
-        setEditData({ ...editData, currentMedications: updatedMedications });
-      } catch (error) {
-        console.error("Error syncing medications:", error);
       }
     }
   };
@@ -473,12 +364,25 @@ export default function UserProfilePage() {
     return Math.round((sleepScore + activityScore + stressScore) / 3);
   };
 
-  if (loading) {
+
+  if (profileError) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-white">
         <div className="text-center">
-          <Loader2 className="w-12 h-12 text-blue-600 animate-spin mx-auto mb-4" />
-          <p className="text-slate-600 font-medium">Đang tải hồ sơ...</p>
+          <AlertTriangle className="w-12 h-12 text-red-600 mx-auto mb-4" />
+          <p className="text-slate-900 font-medium mb-2">Lỗi tải hồ sơ</p>
+          <p className="text-slate-600 text-sm">{profileError}</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!profileData) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-white">
+        <div className="text-center">
+          <User className="w-12 h-12 text-slate-400 mx-auto mb-4" />
+          
         </div>
       </div>
     );
@@ -486,6 +390,38 @@ export default function UserProfilePage() {
 
   // Tính điểm tổng quan nếu có dữ liệu check-in
   const overallScore = todayCheckIn ? calculateOverallScore(todayCheckIn.metrics) : 0;
+
+  const getScoreColor = (score: number) => {
+  if (score < 5) {
+    return {
+      bg: "from-red-50 to-rose-50 border-red-200",
+      text: "text-red-600",
+      icon: "text-red-600",
+      script: "Cần cẩn trọng",
+    };
+  }
+  if (score < 8) {
+    return {
+      bg: "from-yellow-50 to-amber-50 border-yellow-200",
+      text: "text-yellow-600",
+      icon: "text-yellow-600",
+      script: "Trung bình",
+    };
+  }
+  return {
+    bg: "from-green-50 to-emerald-50 border-green-200",
+    text: "text-green-600",
+    icon: "text-green-600",
+    script: "Tốt",
+  };
+};
+
+const score = todayCheckIn 
+  ? Math.round(overallScore / 10)
+  : profileData.healthConditions.length === 0 ? 10 : null;
+
+const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
+
 
   return (
     <>
@@ -924,10 +860,10 @@ export default function UserProfilePage() {
                       {profileData.location}
                     </div>
                   )}
-                  {profileData.joinDate && (
+                  {profileData.createdAt && (
                     <div className="flex items-center gap-2">
                       <Calendar className="w-4 h-4" />
-                      Tham gia {profileData.joinDate}
+                      Tham gia {new Date(profileData.createdAt).toLocaleDateString('vi-VN')}
                     </div>
                   )}
                 </div>
@@ -953,7 +889,7 @@ export default function UserProfilePage() {
                         <input
                           id="displayName"
                           type="text"
-                          value={editData.displayName}
+                          value={editData.displayName || ''}
                           onChange={(e) => handleEditChange("displayName", e.target.value)}
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -965,7 +901,7 @@ export default function UserProfilePage() {
                         <input
                           id="dateOfBirth"
                           type="date"
-                          value={editData.dateOfBirth}
+                          value={editData.dateOfBirth || ''}
                           onChange={(e) => handleEditChange("dateOfBirth", e.target.value)}
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         />
@@ -979,7 +915,7 @@ export default function UserProfilePage() {
                         </label>
                         <select
                           id="gender"
-                          value={editData.gender}
+                          value={editData.gender || ''}
                           onChange={(e) => handleEditChange("gender", e.target.value)}
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
@@ -995,7 +931,7 @@ export default function UserProfilePage() {
                         </label>
                         <select
                           id="bloodType"
-                          value={editData.bloodType}
+                          value={editData.bloodType || ''}
                           onChange={(e) => handleEditChange("bloodType", e.target.value)}
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                         >
@@ -1016,7 +952,7 @@ export default function UserProfilePage() {
                         <input
                           id="height"
                           type="text"
-                          value={editData.height}
+                          value={editData.height || ''}
                           onChange={(e) => handleEditChange("height", e.target.value)}
                           placeholder="170"
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1029,7 +965,7 @@ export default function UserProfilePage() {
                         <input
                           id="weight"
                           type="text"
-                          value={editData.weight}
+                          value={editData.weight || ''}
                           onChange={(e) => handleEditChange("weight", e.target.value)}
                           placeholder="65"
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1045,7 +981,7 @@ export default function UserProfilePage() {
                         <input
                           id="phone"
                           type="tel"
-                          value={editData.phone}
+                          value={editData.phone || ''}
                           onChange={(e) => handleEditChange("phone", e.target.value)}
                           placeholder="0123456789"
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1058,7 +994,7 @@ export default function UserProfilePage() {
                         <input
                           id="email"
                           type="email"
-                          value={editData.email}
+                          value={profileData.email}
                           disabled
                           className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-slate-100 text-slate-500"
                         />
@@ -1072,7 +1008,7 @@ export default function UserProfilePage() {
                       <input
                         id="location"
                         type="text"
-                        value={editData.location}
+                        value={editData.location || ''}
                         onChange={(e) => handleEditChange("location", e.target.value)}
                         placeholder="TP. Hồ Chí Minh"
                         className="w-full px-3 py-2 border border-slate-300 rounded-lg bg-white focus:outline-none focus:ring-2 focus:ring-blue-500"
@@ -1085,7 +1021,7 @@ export default function UserProfilePage() {
                       </label>
                       <textarea
                         id="bio"
-                        value={editData.bio}
+                        value={editData.bio || ''}
                         onChange={(e) => handleEditChange("bio", e.target.value)}
                         rows={3}
                         placeholder="Thông tin thêm về bạn..."
@@ -1200,7 +1136,7 @@ export default function UserProfilePage() {
                             </p>
                           </div>
                           <button
-                            onClick={() => removeMedication(idx)}
+                            onClick={() => removeMedication(med.drugId)}
                             className="p-2 hover:bg-blue-200 rounded-lg transition-colors"
                           >
                             <X className="w-4 h-4 text-red-600" />
@@ -1518,23 +1454,24 @@ export default function UserProfilePage() {
               </div>
 
               {/* Health Score */}
-              <div className="p-6 bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg border border-green-200">
+             <div
+                className={`p-6 bg-gradient-to-br ${colors.bg} rounded-lg border`}
+              >
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-slate-900">
                     Điểm sức khỏe
                   </h3>
-                  <Heart className="w-5 h-5 text-green-600" />
+                  <Heart className={`w-5 h-5 ${colors.icon}`} />
                 </div>
-                <div className="text-4xl font-bold text-green-600 mb-2">
-                  {todayCheckIn 
-                    ? `${Math.round(overallScore / 10)}/10`
-                    : profileData.healthConditions.length === 0 ? "10/10" : "8.5/10"
-                  }
+
+                <div className={`text-4xl font-bold mb-2 ${colors.text}`}>
+                  {score !== null ? `${score}/10` : ""} <span className="text-2xl">({colors.script})</span>
                 </div>
+
                 <p className="text-sm text-slate-600">
                   {todayCheckIn 
-                    ? "Dựa trên khảo sát hôm nay"
-                    : `Tình trạng sức khỏe ${profileData.healthConditions.length === 0 ? "rất tốt" : "tốt"}. Tiếp tục duy trì!`
+                    ? `Số liệu dựa trên khảo sát hàng ngày`
+                    : `Hãy hoàn thành khảo sát hàng ngày để nhận điểm sức khỏe`
                   }
                 </p>
               </div>

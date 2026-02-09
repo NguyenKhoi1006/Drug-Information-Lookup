@@ -7,19 +7,35 @@ import { List, X } from 'lucide-react';
 import { SearchBar } from '../components/SearchBar';
 
 // ✅ Import hook để fetch data
+export interface DrugInteraction {
+  drugId: string;
+  drugName: string;
+  severityLevel: 'minor' | 'moderate' | 'major' | 'severe';
+  effect: string;
+  recommendation: string;
+}
+
+
 export interface Drug {
   id: string;             // ID duy nhất của thuốc
   name: string;           // Tên thuốc
-  classification: string; // Nhóm tác dụng hoặc loại thuốc
-  sort: string; // Phân loại dược lý
+  sort: string;           // Nhóm tác dụng hoặc loại thuốc
+  classification: string; // Phân loại dược lý
   safetyLevel: "safe" | "caution" | "danger"; // Mức độ an toàn
   suitableFor: string;    // Đối tượng sử dụng (ví dụ: Người lớn, Trẻ em)
   instructions: string;   // Hướng dẫn sử dụng
-  contraindications: string; // Chống chỉ định
   warning: string;        // Cảnh báo đặc biệt
   ageGroups: ("children" | "adults" | "elderly")[]; // Nhóm tuổi phù hợp
   organRisks: OrganRisk[]; // Rủi ro theo cơ quan
   interactionTags: string[]; // Các thẻ tương tác thuốc
+    interactions?: DrugInteraction[];
+  allergens?: string[];
+  contraindications?: {
+    condition: string;
+    severityLevel: 'warning' | 'contraindicated' | 'absolute_contraindicated';
+    reason: string;
+    recommendation: string;
+  }[];
 }
 
 export interface OrganRisk {

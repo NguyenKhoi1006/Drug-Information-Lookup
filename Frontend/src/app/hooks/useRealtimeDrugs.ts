@@ -2,6 +2,15 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { io, Socket } from 'socket.io-client';
 
+export interface DrugInteraction {
+  drugId: string;
+  drugName: string;
+  severityLevel: 'minor' | 'moderate' | 'major' | 'severe';
+  effect: string;
+  recommendation: string;
+}
+
+
 export interface Drug {
   id: string;             // ID duy nhất của thuốc
   name: string;           // Tên thuốc
@@ -10,11 +19,18 @@ export interface Drug {
   safetyLevel: "safe" | "caution" | "danger"; // Mức độ an toàn
   suitableFor: string;    // Đối tượng sử dụng (ví dụ: Người lớn, Trẻ em)
   instructions: string;   // Hướng dẫn sử dụng
-  contraindications: string; // Chống chỉ định
   warning: string;        // Cảnh báo đặc biệt
   ageGroups: ("children" | "adults" | "elderly")[]; // Nhóm tuổi phù hợp
   organRisks: OrganRisk[]; // Rủi ro theo cơ quan
   interactionTags: string[]; // Các thẻ tương tác thuốc
+    interactions?: DrugInteraction[];
+  allergens?: string[];
+  contraindications?: {
+    condition: string;
+    severityLevel: 'warning' | 'contraindicated' | 'absolute_contraindicated';
+    reason: string;
+    recommendation: string;
+  }[];
 }
 
 export interface OrganRisk {
