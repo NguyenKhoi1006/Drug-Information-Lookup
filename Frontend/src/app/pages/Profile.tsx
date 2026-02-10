@@ -6,6 +6,7 @@ import { useRealtimeDrugs } from "../hooks/useRealtimeDrugs";
 import type { Drug } from "../hooks/useRealtimeDrugs";
 import { useUserProfile } from "../hooks/Useuserprofile";
 import type { UserProfile as UserProfileType } from "../hooks/Useuserprofile";
+import { HealthWarningsSection } from '../components/HealthWarningsSection';
 import {
   User,
   Mail,
@@ -1100,6 +1101,8 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                 )}
               </div>
 
+              <HealthWarningsSection />
+
               {/* Current Medications */}
               <div>
                 <div className="flex items-center justify-between mb-4">
@@ -1196,6 +1199,8 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                   </div>
                 )}
               </div>
+
+              
 
               {/* Allergies */}
               <div>
@@ -1464,6 +1469,8 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                 )}
               </div>
 
+              
+
               {/* Health Score */}
              <div
                 className={`p-6 bg-gradient-to-br ${colors.bg} rounded-lg border`}
@@ -1476,7 +1483,7 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                 </div>
 
                 <div className={`text-4xl font-bold mb-2 ${colors.text}`}>
-                  {score !== null ? `${score}/10` : ""} <span className="text-2xl">{todayCheckIn 
+                  {score !== null ? `${score}/10` : ""} <br></br><span className="text-2xl">{todayCheckIn 
                     ? `(${colors.script || ""})`
                     : ``
                   }</span>
@@ -1484,7 +1491,7 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
 
                 <p className="text-sm text-slate-600">
                   {todayCheckIn 
-                    ? `Số liệu dựa trên khảo sát hàng ngày`
+                    ? `Dữ liệu dựa trên khảo sát hàng ngày`
                     : `Hãy hoàn thành khảo sát hàng ngày để nhận điểm sức khỏe`
                   }
                 </p>

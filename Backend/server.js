@@ -981,6 +981,416 @@ app.get('/health', (req, res) => {
   });
 });
 
+// server-health-api.js - Thêm vào server.js hiện tại
+
+// ==================== HEALTH SCORE & WARNINGS API ====================
+
+// Helper functions for health score calculation
+function calculateSleepPenalty(sleepPercentage) {
+  if (sleepPercentage < 30) return 30;
+  if (sleepPercentage >= 30 && sleepPercentage < 50) return 20;
+  if (sleepPercentage >= 50 && sleepPercentage < 70) return 10;
+  return 0;
+}
+
+function calculateStressPenalty(stressPercentage) {
+  if (stressPercentage >= 70) return 30;
+  if (stressPercentage >= 50 && stressPercentage < 70) return 20;
+  if (stressPercentage > 30 && stressPercentage < 50) return 10;
+  return 0;
+}
+
+function calculateActivityPenalty(activityPercentage) {
+  if (activityPercentage < 30) return 30;
+  if (activityPercentage >= 30 && activityPercentage < 50) return 20;
+  if (activityPercentage >= 50 && activityPercentage < 70) return 10;
+  return 0;
+}
+
+function calculateHealthScore(checkIns) {
+  const recentCheckIns = checkIns
+    .sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime())
+    .slice(0, 10);
+
+  if (recentCheckIns.length === 0) {
+    return {
+      totalScore: 100,
+      sleepPenalty: 0,
+      stressPenalty: 0,
+      activityPenalty: 0,
+      trend: 'stable',
+      daysAnalyzed: 0
+    };
+  }
+
+  let totalSleepPenalty = 0;
+  let totalStressPenalty = 0;
+  let totalActivityPenalty = 0;
+
+  recentCheckIns.forEach(checkIn => {
+    totalSleepPenalty += calculateSleepPenalty(checkIn.metrics.sleep);
+    totalStressPenalty += calculateStressPenalty(checkIn.metrics.stress);
+    totalActivityPenalty += calculateActivityPenalty(checkIn.metrics.activity);
+  });
+
+  const avgSleepPenalty = totalSleepPenalty / recentCheckIns.length;
+  const avgStressPenalty = totalStressPenalty / recentCheckIns.length;
+  const avgActivityPenalty = totalActivityPenalty / recentCheckIns.length;
+
+  const totalPenalty = avgSleepPenalty + avgStressPenalty + avgActivityPenalty;
+  const totalScore = Math.max(0, Math.min(100, 100 - totalPenalty));
+
+  let trend = 'stable';
+  if (recentCheckIns.length >= 6) {
+    const recent5 = recentCheckIns.slice(0, 5);
+    const previous5 = recentCheckIns.slice(5, 10);
+
+    const recent5Penalty = recent5.reduce((sum, ci) => 
+      sum + calculateSleepPenalty(ci.metrics.sleep) + 
+      calculateStressPenalty(ci.metrics.stress) + 
+      calculateActivityPenalty(ci.metrics.activity), 0) / recent5.length;
+
+    const previous5Penalty = previous5.reduce((sum, ci) => 
+      sum + calculateSleepPenalty(ci.metrics.sleep) + 
+      calculateStressPenalty(ci.metrics.stress) + 
+      calculateActivityPenalty(ci.metrics.activity), 0) / previous5.length;
+
+    if (recent5Penalty < previous5Penalty - 5) {
+      trend = 'improving';
+    } else if (recent5Penalty > previous5Penalty + 5) {
+      trend = 'declining';
+    }
+  }
+
+  return {
+    totalScore: Math.round(totalScore),
+    sleepPenalty: Math.round(avgSleepPenalty),
+    stressPenalty: Math.round(avgStressPenalty),
+    activityPenalty: Math.round(avgActivityPenalty),
+    trend,
+    daysAnalyzed: recentCheckIns.length
+  };
+}
+
+function generateHealthWarnings(healthScore, checkIns) {
+  const warnings = [];
+  const timestamp = new Date().toISOString();
+
+  if (healthScore.totalScore < 50) {
+    warnings.push({
+      id: `health-critical-${Date.now()}`,
+      level: 'danger',
+      title: '⚠️ Tình trạng sức khỏe đáng lo ngại',
+      message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Mức nguy hiểm`,
+      details: `Trong ${healthScore.daysAnalyzed} ngày qua, các chỉ số sức khỏe đang ở mức báo động. Điều này ảnh hưởng nghiêm trọng đến hiệu quả điều trị và tăng nguy cơ tác dụng phụ của thuốc.`,
+      affectsMedication: true,
+      recommendations: [
+        'Tham khảo bác sĩ về tình trạng sức khỏe',
+        'Xem xét điều chỉnh liều lượng thuốc',
+        'Cải thiện giấc ngủ và giảm căng thẳng',
+        'Tăng cường hoạt động thể chất'
+      ],
+      timestamp,
+      read: false,
+      category: 'overall'
+    });
+  } else if (healthScore.totalScore < 70) {
+    warnings.push({
+      id: `health-caution-${Date.now()}`,
+      level: 'caution',
+      title: '⚠️ Cần cải thiện sức khỏe',
+      message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Cần lưu ý`,
+      details: `Các chỉ số sức khỏe ở mức trung bình, có thể ảnh hưởng đến hiệu quả hấp thu và tác dụng của thuốc.`,
+      affectsMedication: true,
+      recommendations: [
+        'Duy trì uống thuốc đúng giờ',
+        'Cải thiện thói quen sinh hoạt',
+        'Tăng cường giấc ngủ chất lượng',
+        'Quản lý căng thẳng hiệu quả hơn'
+      ],
+      timestamp,
+      read: false,
+      category: 'overall'
+    });
+  }
+
+  if (healthScore.sleepPenalty >= 20) {
+    warnings.push({
+      id: `sleep-warning-${Date.now()}`,
+      level: healthScore.sleepPenalty >= 25 ? 'danger' : 'caution',
+      title: healthScore.sleepPenalty >= 25 ? '😴 Giấc ngủ kém nghiêm trọng' : '😴 Giấc ngủ chưa đủ',
+      message: 'Chất lượng giấc ngủ đang ảnh hưởng sức khỏe',
+      details: 'Thiếu ngủ giảm khả năng hấp thu thuốc, tăng nguy cơ tác dụng phụ. Một số thuốc có thể gây buồn ngủ hoặc mất ngủ.',
+      affectsMedication: true,
+      recommendations: [
+        'Ngủ đủ 7-8 giờ mỗi đêm',
+        'Tránh điện thoại trước khi ngủ',
+        'Kiểm tra thuốc có ảnh hưởng giấc ngủ',
+        'Gặp bác sĩ nếu mất ngủ kéo dài'
+      ],
+      timestamp,
+      read: false,
+      category: 'sleep'
+    });
+  }
+
+  if (healthScore.stressPenalty >= 20) {
+    warnings.push({
+      id: `stress-warning-${Date.now()}`,
+      level: healthScore.stressPenalty >= 25 ? 'danger' : 'caution',
+      title: healthScore.stressPenalty >= 25 ? '⚡ Căng thẳng mức độ cao' : '⚡ Căng thẳng đáng chú ý',
+      message: 'Mức độ căng thẳng đang cao',
+      details: 'Căng thẳng kéo dài tăng huyết áp, giảm miễn dịch, tương tác với thuốc tim mạch, an thần và giảm hiệu quả điều trị.',
+      affectsMedication: true,
+      recommendations: [
+        'Thực hành thư giãn, thiền định',
+        'Tập thể dục giảm căng thẳng',
+        'Tránh caffeine và rượu bia',
+        'Tìm kiếm hỗ trợ tâm lý nếu cần'
+      ],
+      timestamp,
+      read: false,
+      category: 'stress'
+    });
+  }
+
+  if (healthScore.activityPenalty >= 20) {
+    warnings.push({
+      id: `activity-warning-${Date.now()}`,
+      level: healthScore.activityPenalty >= 25 ? 'danger' : 'caution',
+      title: healthScore.activityPenalty >= 25 ? '🏃 Thiếu vận động nghiêm trọng' : '🏃 Cần tăng vận động',
+      message: 'Mức độ hoạt động thể chất quá thấp',
+      details: 'Ít vận động giảm lưu thông máu, ảnh hưởng hấp thu và chuyển hóa thuốc, đặc biệt với thuốc tim mạch, tiểu đường.',
+      affectsMedication: true,
+      recommendations: [
+        'Tập nhẹ nhàng 30 phút/ngày',
+        'Đi bộ sau bữa ăn',
+        'Tránh ngồi quá lâu',
+        'Tham khảo bác sĩ về tập luyện'
+      ],
+      timestamp,
+      read: false,
+      category: 'activity'
+    });
+  }
+
+  if (healthScore.trend === 'declining' && healthScore.daysAnalyzed >= 6) {
+    warnings.push({
+      id: `trend-warning-${Date.now()}`,
+      level: 'caution',
+      title: '📉 Sức khỏe đang suy giảm',
+      message: 'Xu hướng sức khỏe đang đi xuống',
+      details: 'Các chỉ số sức khỏe có xu hướng xấu đi. Cần can thiệp kịp thời tránh ảnh hưởng điều trị.',
+      affectsMedication: true,
+      recommendations: [
+        'Xem lại và điều chỉnh lối sống',
+        'Đảm bảo uống thuốc đúng giờ',
+        'Theo dõi triệu chứng bất thường',
+        'Liên hệ bác sĩ nếu không cải thiện'
+      ],
+      timestamp,
+      read: false,
+      category: 'overall'
+    });
+  }
+
+  return warnings;
+}
+
+// API: Lấy điểm sức khỏe và cảnh báo
+app.get('/api/users/:userId/health-score', authenticateToken, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    if (req.user.uid !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+
+    // Lấy tất cả check-ins của user
+    const checkInsSnapshot = await db
+      .collection('users')
+      .doc(userId)
+      .collection('dailyCheckIns')
+      .orderBy('date', 'desc')
+      .limit(10)
+      .get();
+
+    const checkIns = [];
+    checkInsSnapshot.forEach(doc => {
+      checkIns.push(doc.data());
+    });
+
+    // Tính điểm sức khỏe
+    const healthScore = calculateHealthScore(checkIns);
+
+    // Tạo cảnh báo
+    const warnings = generateHealthWarnings(healthScore, checkIns);
+
+    res.json({
+      success: true,
+      data: {
+        healthScore,
+        warnings,
+        lastUpdated: new Date().toISOString()
+      }
+    });
+  } catch (error) {
+    console.error('Get health score error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi tính điểm sức khỏe'
+    });
+  }
+});
+
+// API: Lấy danh sách cảnh báo
+app.get('/api/users/:userId/health-warnings', authenticateToken, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    if (req.user.uid !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+
+    // Lấy warnings đã lưu
+    const userDoc = await db.collection('users').doc(userId).get();
+    const userData = userDoc.data();
+    const savedWarnings = userData.healthWarnings || [];
+
+    // Lấy check-ins để tính cảnh báo mới
+    const checkInsSnapshot = await db
+      .collection('users')
+      .doc(userId)
+      .collection('dailyCheckIns')
+      .orderBy('date', 'desc')
+      .limit(10)
+      .get();
+
+    const checkIns = [];
+    checkInsSnapshot.forEach(doc => {
+      checkIns.push(doc.data());
+    });
+
+    const healthScore = calculateHealthScore(checkIns);
+    const newWarnings = generateHealthWarnings(healthScore, checkIns);
+
+    // Merge với warnings cũ (giữ trạng thái read)
+    const mergedWarnings = newWarnings.map(newW => {
+      const oldW = savedWarnings.find(w => w.id === newW.id);
+      return oldW ? { ...newW, read: oldW.read } : newW;
+    });
+
+    // Lưu lại warnings
+    await db.collection('users').doc(userId).update({
+      healthWarnings: mergedWarnings,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    // Đếm số lượng chưa đọc
+    const unreadCount = mergedWarnings.filter(w => !w.read).length;
+
+    res.json({
+      success: true,
+      data: {
+        warnings: mergedWarnings,
+        unreadCount,
+        healthScore
+      }
+    });
+  } catch (error) {
+    console.error('Get health warnings error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi lấy cảnh báo sức khỏe'
+    });
+  }
+});
+
+// API: Đánh dấu cảnh báo đã đọc
+app.put('/api/users/:userId/health-warnings/:warningId/read', authenticateToken, async (req, res) => {
+  try {
+    const { userId, warningId } = req.params;
+    
+    if (req.user.uid !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+
+    const userDoc = await db.collection('users').doc(userId).get();
+    const userData = userDoc.data();
+    const warnings = userData.healthWarnings || [];
+
+    const updatedWarnings = warnings.map(w => 
+      w.id === warningId ? { ...w, read: true } : w
+    );
+
+    await db.collection('users').doc(userId).update({
+      healthWarnings: updatedWarnings,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    res.json({
+      success: true,
+      message: 'Đã đánh dấu đã đọc'
+    });
+  } catch (error) {
+    console.error('Mark warning as read error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi cập nhật trạng thái'
+    });
+  }
+});
+
+// API: Đánh dấu tất cả cảnh báo đã đọc
+app.put('/api/users/:userId/health-warnings/read-all', authenticateToken, async (req, res) => {
+  try {
+    const { userId } = req.params;
+    
+    if (req.user.uid !== userId) {
+      return res.status(403).json({
+        success: false,
+        message: 'Không có quyền truy cập'
+      });
+    }
+
+    const userDoc = await db.collection('users').doc(userId).get();
+    const userData = userDoc.data();
+    const warnings = userData.healthWarnings || [];
+
+    const updatedWarnings = warnings.map(w => ({ ...w, read: true }));
+
+    await db.collection('users').doc(userId).update({
+      healthWarnings: updatedWarnings,
+      updatedAt: admin.firestore.FieldValue.serverTimestamp()
+    });
+
+    res.json({
+      success: true,
+      message: 'Đã đánh dấu tất cả đã đọc'
+    });
+  } catch (error) {
+    console.error('Mark all warnings as read error:', error);
+    res.status(500).json({
+      success: false,
+      message: 'Lỗi khi cập nhật trạng thái'
+    });
+  }
+});
+
+// Thêm vào cuối file server.js
+console.log('✅ Health Score & Warnings API enabled');
+
+// ==================== SERVER START ====================
+
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`
