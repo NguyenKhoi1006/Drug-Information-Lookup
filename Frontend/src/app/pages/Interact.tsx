@@ -428,7 +428,7 @@ export default function DrugAnalysis() {
 
       {/* Center Content */}
       <div className="flex-1 flex flex-col order-last lg:order-none">
-        <div className="flex flex-col items-center justify-center flex-1 py-6 lg:py-0">
+        <div className="flex flex-col items-center flex-1 py-6 lg:py-0">
           <div className="w-full max-w-2xl px-4 lg:px-0">
             {/* Title */}
             <div className="text-center mb-6 lg:mb-8">
