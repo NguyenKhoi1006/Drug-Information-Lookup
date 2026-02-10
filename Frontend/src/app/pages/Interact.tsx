@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
-import { Search, X, AlertCircle, CheckCircle, AlertTriangle, Activity, Shield, User, Heart } from 'lucide-react';
+import { Search, X, AlertCircle, CheckCircle, AlertTriangle, Activity, Shield, User, Heart, TrendingDown } from 'lucide-react';
 import { useRealtimeDrugs, Drug, OrganRisk } from '../hooks/useRealtimeDrugs';
 import { useUserProfile } from '../hooks/Useuserprofile';
 import { useDrugAnalysis } from '../hooks/useDrugAnalysis';
@@ -16,6 +16,15 @@ interface Interaction {
   drug2: string;
   severity: 'safe' | 'caution' | 'danger';
   description: string;
+}
+
+interface OrganOverload {
+  organ: string;
+  organName: string;
+  drugCount: number;
+  drugs: string[];
+  severityLevel: 'warning' | 'critical';
+  recommendation: string;
 }
 
 const INTERACTION_DATABASE: Record<string, Record<string, Interaction>> = {
@@ -109,13 +118,26 @@ export default function DrugAnalysis() {
     );
   }, [drugs, searchTerm, selectedDrugs]);
 
-  // Combined organ effects
+  // Combined organ effects - BÂY GIỜ BAO GỒM CẢ THUỐC TRONG PROFILE
   const organEffects = useMemo(() => {
-    if (selectedDrugs.length === 0) return {};
+    // Kết hợp selectedDrugs với currentMedications từ profile
+    const allDrugs = [...selectedDrugs];
+    
+    // Thêm thuốc từ profile vào danh sách phân tích
+    if (profile?.currentMedications) {
+      profile.currentMedications.forEach(med => {
+        const drugInfo = drugs.find(d => d.id === med.drugId || d.name === med.name);
+        if (drugInfo && !allDrugs.some(d => d.id === drugInfo.id)) {
+          allDrugs.push(drugInfo);
+        }
+      });
+    }
+    
+    if (allDrugs.length === 0) return {};
     
     const combined: Record<string, OrganEffect & { drugs: string[] }> = {};
     
-    selectedDrugs.forEach(drug => {
+    allDrugs.forEach(drug => {
       const effects = convertOrganRisksToEffects(drug.organRisks);
       
       Object.entries(effects).forEach(([organ, effect]) => {
@@ -137,7 +159,35 @@ export default function DrugAnalysis() {
     });
     
     return combined;
-  }, [selectedDrugs]);
+  }, [selectedDrugs, profile?.currentMedications, drugs]);
+
+  // PHÂN TÍCH GÁNH NẶNG THUỐC
+  const organOverloads = useMemo((): OrganOverload[] => {
+    const overloads: OrganOverload[] = [];
+    
+    Object.entries(organEffects).forEach(([organ, effect]) => {
+      if (effect.drugs && effect.drugs.length >= 2) {
+        const severityLevel = effect.drugs.length >= 3 ? 'critical' : 'warning';
+        
+        overloads.push({
+          organ,
+          organName: effect.name,
+          drugCount: effect.drugs.length,
+          drugs: effect.drugs,
+          severityLevel,
+          recommendation: severityLevel === 'critical'
+            ? `⚠️ CẢNH BÁO NGHIÊM TRỌNG: ${effect.drugs.length} loại thuốc cùng tác động lên ${effect.name}. Có thể gây quá tải và tổn thương cơ quan. Cần tham khảo bác sĩ ngay để điều chỉnh phác đồ điều trị.`
+            : `⚠️ Lưu ý: ${effect.drugs.length} loại thuốc cùng tác động lên ${effect.name}. Nên theo dõi chức năng cơ quan và tham khảo bác sĩ/dược sĩ về liều lượng phù hợp.`
+        });
+      }
+    });
+    
+    return overloads.sort((a, b) => {
+      if (a.severityLevel === 'critical' && b.severityLevel !== 'critical') return -1;
+      if (a.severityLevel !== 'critical' && b.severityLevel === 'critical') return 1;
+      return b.drugCount - a.drugCount;
+    });
+  }, [organEffects]);
 
   useEffect(() => {
     if (selectedDrugs.length > 0) {
@@ -160,6 +210,15 @@ export default function DrugAnalysis() {
   const getOrganColor = (organId: string) => {
     const effect = organEffects[organId];
     if (!effect) return { bg: '#F3F4F6', border: '#D1D5DB', text: '#6B7280', label: '-' };
+    
+    // Nếu có overload, ưu tiên màu cảnh báo
+    const overload = organOverloads.find(o => o.organ === organId);
+    if (overload) {
+      return overload.severityLevel === 'critical' 
+        ? { bg: '#FEE2E2', border: '#DC2626', text: '#7F1D1D', label: 'Quá tải' }
+        : { bg: '#FEF08A', border: '#EAAB00', text: '#713F12', label: 'Cảnh báo' };
+    }
+    
     return safetyConfig[effect.safetyLevel];
   };
 
@@ -205,6 +264,8 @@ export default function DrugAnalysis() {
 
   const hasDangerInteraction = interactions.some(i => i.severity === 'danger');
   const hasCautionInteraction = interactions.some(i => i.severity === 'caution');
+  const hasCriticalOverload = organOverloads.some(o => o.severityLevel === 'critical');
+  const hasWarningOverload = organOverloads.some(o => o.severityLevel === 'warning');
 
   if (loading) {
     return (
@@ -318,6 +379,23 @@ export default function DrugAnalysis() {
                 <p className="text-slate-900 font-medium">{Object.keys(organEffects).length} cơ quan</p>
               </div>
             </div>
+            
+            {/* Organ Overload Warning */}
+            {organOverloads.length > 0 && (
+              <div className={`rounded-lg p-3 text-white text-sm ${
+                hasCriticalOverload ? 'bg-red-600' : 'bg-amber-600'
+              }`}>
+                <div className="flex items-center gap-2 mb-1">
+                  <TrendingDown className="w-4 h-4" />
+                  <span className="font-bold">
+                    {hasCriticalOverload ? 'Quá tải nghiêm trọng' : 'Cảnh báo gánh nặng'}
+                  </span>
+                </div>
+                <p className="text-xs opacity-90">
+                  {organOverloads.length} cơ quan bị ảnh hưởng
+                </p>
+              </div>
+            )}
             
             {selectedDrugs.length >= 2 && (
               <div className={`rounded-lg p-3 text-white text-sm ${
@@ -527,7 +605,75 @@ export default function DrugAnalysis() {
       {/* Right Panel - Personalized Warnings */}
       <div className="w-full lg:w-1/3 flex flex-col bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm max-h-[600px] lg:max-h-none">
         <div className="flex-1 overflow-y-auto">
-          
+          {/* User Profile Info */}
+          {profile && selectedDrugForAnalysis && (
+            <div className="px-4 lg:px-6 py-3 bg-gradient-to-r from-emerald-50 to-teal-50 border-b border-emerald-200">
+              <div className="flex items-center gap-2 mb-2">
+                <User className="w-4 h-4 text-emerald-700" />
+                <p className="text-xs font-bold text-emerald-900">Phân tích cá nhân hóa</p>
+              </div>
+              <p className="text-xs text-emerald-700">
+                Dựa trên hồ sơ của <span className="font-semibold">{profile.displayName || 'bạn'}</span>
+              </p>
+            </div>
+          )}
+
+          {/* CẢNH BÁO GÁNH NẶNG THUỐC - HIỂN THỊ TRƯỚC */}
+          {organOverloads.length > 0 && (
+            <div className="px-4 lg:px-6 py-4 lg:py-5 border-b border-slate-200">
+              <h5 className="text-xs font-bold text-slate-900 mb-3 flex items-center gap-2">
+                <TrendingDown className="w-4 h-4 text-red-600" />
+                Cảnh báo gánh nặng thuốc
+              </h5>
+              <div className="space-y-3">
+                {organOverloads.map((overload, idx) => (
+                  <div
+                    key={idx}
+                    className={`p-3 lg:p-4 rounded-lg border-l-4 ${
+                      overload.severityLevel === 'critical'
+                        ? 'bg-red-50 border-red-500'
+                        : 'bg-amber-50 border-amber-500'
+                    }`}
+                  >
+                    <div className="flex items-start gap-2 mb-2">
+                      <TrendingDown className={`w-5 h-5 mt-0.5 flex-shrink-0 ${
+                        overload.severityLevel === 'critical' ? 'text-red-600' : 'text-amber-600'
+                      }`} />
+                      <div className="flex-1">
+                        <p className={`text-sm font-bold mb-1 ${
+                          overload.severityLevel === 'critical' ? 'text-red-900' : 'text-amber-900'
+                        }`}>
+                          {overload.organName} ({overload.drugCount} thuốc)
+                        </p>
+                        <p className={`text-xs mb-2 ${
+                          overload.severityLevel === 'critical' ? 'text-red-800' : 'text-amber-800'
+                        }`}>
+                          {overload.recommendation}
+                        </p>
+                        <div className="space-y-1">
+                          <p className="text-xs font-medium text-slate-700">Các thuốc:</p>
+                          <div className="flex flex-wrap gap-1">
+                            {overload.drugs.map((drugName, drugIdx) => (
+                              <span
+                                key={drugIdx}
+                                className={`inline-block px-2 py-0.5 rounded text-xs ${
+                                  overload.severityLevel === 'critical'
+                                    ? 'bg-red-100 text-red-800'
+                                    : 'bg-amber-100 text-amber-800'
+                                }`}
+                              >
+                                {drugName}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {/* Organ Effects Section */}
           {hoveredEffect ? (

@@ -16,7 +16,7 @@ export function FooterComponent() {
   const currentYear = new Date().getFullYear();
 
   return (
-    <footer className="relative bg-slate-50">
+    <footer className="relative">
       {/* Main Footer Content */}
       <section className="pt-8" >
         <div className="max-w-8xl mx-30 px-4 lg:px-8">
@@ -28,10 +28,10 @@ export function FooterComponent() {
                 PK MedLab
               </h1>
               <h6 className="text-xs uppercase font-bold text-slate-700 mb-4 tracking-wide">
-                Nền tảng tra cứu thông tin thuốc
+                Trợ lý An toàn Dược phẩm Cá nhân
               </h6>
               <p className="text-slate-600 text-sm leading-relaxed mb-4">
-                Website hỗ trợ tra cứu thành phần dược chất, công dụng, chỉ định và cảnh báo an toàn của các thuốc đang lưu hành trên thế giới.
+                Hệ thống tiên phong ứng dụng công nghệ cảnh báo sớm tương tác thuốc và tra cứu dữ liệu dược chất toàn cầu. Chúng tôi đồng hành cùng bạn trong việc kiểm soát an toàn sử dụng thuốc mọi lúc, mọi nơi.
               </p>
               <hr className="border-slate-300 my-4" />
               <p className="text-slate-500 text-xs italic">

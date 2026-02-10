@@ -408,11 +408,19 @@ const removeMedication = async (drugId: string) => {
       script: "Trung bình",
     };
   }
-  return {
+  if (score <= 10) {
+     return {
     bg: "from-green-50 to-emerald-50 border-green-200",
     text: "text-green-600",
     icon: "text-green-600",
     script: "Tốt",
+  };
+}
+  return {
+    bg: "grey",
+    text: "text-black",
+    icon: "text-black",
+    script: "N/A",
   };
 };
 
@@ -721,10 +729,13 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                   name="allergy"
                   type="text"
                   placeholder="Ví dụ: Penicillin, Aspirin..."
+                  value={medicationSearchTerm}
+                  onChange={(e) => setMedicationSearchTerm(e.target.value)}
                   required
                   className="w-full px-4 py-2.5 border border-red-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 />
               </div>
+              
 
               <div className="bg-red-50 border border-red-200 rounded-lg p-4">
                 <div className="flex items-start gap-2">
@@ -1465,7 +1476,10 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                 </div>
 
                 <div className={`text-4xl font-bold mb-2 ${colors.text}`}>
-                  {score !== null ? `${score}/10` : ""} <span className="text-2xl">({colors.script})</span>
+                  {score !== null ? `${score}/10` : ""} <span className="text-2xl">{todayCheckIn 
+                    ? `(${colors.script || ""})`
+                    : ``
+                  }</span>
                 </div>
 
                 <p className="text-sm text-slate-600">
