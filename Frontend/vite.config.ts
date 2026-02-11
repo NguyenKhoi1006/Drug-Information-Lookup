@@ -13,6 +13,6 @@ export default defineConfig({
   server: {
     host: true,
     strictPort: false,
-    allowedHosts: ["nguyendinhkhoi.id.vn"],
+    allowedHosts: true,
   },
 });
