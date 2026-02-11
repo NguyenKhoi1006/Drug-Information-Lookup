@@ -380,10 +380,10 @@ const removeMedication = async (drugId: string) => {
 
   if (!profileData) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
-          <User className="w-12 h-12 text-slate-400 mx-auto mb-4" />
-          
+          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-slate-600 font-medium">Đang tải thông tin...</p>
         </div>
       </div>
     );
