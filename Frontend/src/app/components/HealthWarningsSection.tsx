@@ -75,7 +75,7 @@ export function HealthWarningsSection() {
       {healthScore && (
         <div className="bg-white border border-slate-200 rounded-2xl p-6">
           <div className="flex items-center justify-between mb-4">
-            <h3 className="text-lg font-semibold text-slate-900">Điểm sức khỏe 10 ngày</h3>
+            <h3 className="text-lg font-semibold text-slate-900">Đánh giá sức khỏe cá nhân</h3>
             <div className="flex items-center gap-2">
               {getTrendIcon()}
               <span className={`text-sm font-medium ${getTrendColor()}`}>

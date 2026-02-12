@@ -1075,10 +1075,11 @@ function calculateHealthScore(checkIns) {
 function generateHealthWarnings(healthScore, checkIns) {
   const warnings = [];
   const timestamp = new Date().toISOString();
+  const today = new Date().toISOString().split('T')[0];
 
   if (healthScore.totalScore < 50) {
     warnings.push({
-      id: `health-critical-${Date.now()}`,
+      id: `overall-critical-${today}`,
       level: 'danger',
       title: '⚠️ Tình trạng sức khỏe đáng lo ngại',
       message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Mức nguy hiểm`,
@@ -1096,7 +1097,7 @@ function generateHealthWarnings(healthScore, checkIns) {
     });
   } else if (healthScore.totalScore < 70) {
     warnings.push({
-      id: `health-caution-${Date.now()}`,
+      id: `overall-caution-${today}`,
       level: 'caution',
       title: '⚠️ Cần cải thiện sức khỏe',
       message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Cần lưu ý`,
@@ -1116,7 +1117,7 @@ function generateHealthWarnings(healthScore, checkIns) {
 
   if (healthScore.sleepPenalty >= 20) {
     warnings.push({
-      id: `sleep-warning-${Date.now()}`,
+      id: `sleep-${healthScore.sleepPenalty >= 25 ? 'danger' : 'caution'}-${today}`,
       level: healthScore.sleepPenalty >= 25 ? 'danger' : 'caution',
       title: healthScore.sleepPenalty >= 25 ? '😴 Giấc ngủ kém nghiêm trọng' : '😴 Giấc ngủ chưa đủ',
       message: 'Chất lượng giấc ngủ đang ảnh hưởng sức khỏe',
@@ -1136,7 +1137,7 @@ function generateHealthWarnings(healthScore, checkIns) {
 
   if (healthScore.stressPenalty >= 20) {
     warnings.push({
-      id: `stress-warning-${Date.now()}`,
+      id: `stress-${healthScore.stressPenalty >= 25 ? 'danger' : 'caution'}-${today}`,
       level: healthScore.stressPenalty >= 25 ? 'danger' : 'caution',
       title: healthScore.stressPenalty >= 25 ? '⚡ Căng thẳng mức độ cao' : '⚡ Căng thẳng đáng chú ý',
       message: 'Mức độ căng thẳng đang cao',
@@ -1156,7 +1157,7 @@ function generateHealthWarnings(healthScore, checkIns) {
 
   if (healthScore.activityPenalty >= 20) {
     warnings.push({
-      id: `activity-warning-${Date.now()}`,
+      id: `activity-${healthScore.activityPenalty >= 25 ? 'danger' : 'caution'}-${today}`,
       level: healthScore.activityPenalty >= 25 ? 'danger' : 'caution',
       title: healthScore.activityPenalty >= 25 ? '🏃 Thiếu vận động nghiêm trọng' : '🏃 Cần tăng vận động',
       message: 'Mức độ hoạt động thể chất quá thấp',
@@ -1176,7 +1177,7 @@ function generateHealthWarnings(healthScore, checkIns) {
 
   if (healthScore.trend === 'declining' && healthScore.daysAnalyzed >= 6) {
     warnings.push({
-      id: `trend-warning-${Date.now()}`,
+      id: `trend-declining-${today}`,
       level: 'caution',
       title: '📉 Sức khỏe đang suy giảm',
       message: 'Xu hướng sức khỏe đang đi xuống',
@@ -1258,11 +1259,6 @@ app.get('/api/users/:userId/health-warnings', authenticateToken, async (req, res
       });
     }
 
-    // Lấy warnings đã lưu
-    const userDoc = await db.collection('users').doc(userId).get();
-    const userData = userDoc.data();
-    const savedWarnings = userData.healthWarnings || [];
-
     // Lấy check-ins để tính cảnh báo mới
     const checkInsSnapshot = await db
       .collection('users')
@@ -1280,15 +1276,32 @@ app.get('/api/users/:userId/health-warnings', authenticateToken, async (req, res
     const healthScore = calculateHealthScore(checkIns);
     const newWarnings = generateHealthWarnings(healthScore, checkIns);
 
-    // Merge với warnings cũ (giữ trạng thái read)
-    const mergedWarnings = newWarnings.map(newW => {
-      const oldW = savedWarnings.find(w => w.id === newW.id);
-      return oldW ? { ...newW, read: oldW.read } : newW;
+    // Lấy warnings đã lưu từ Firestore
+    const userDoc = await db.collection('users').doc(userId).get();
+    const userData = userDoc.data();
+    const savedWarnings = userData?.healthWarnings || [];
+
+    // Tạo map của warnings cũ theo ID để tra cứu nhanh
+    const savedWarningsMap = new Map();
+    savedWarnings.forEach(w => {
+      savedWarningsMap.set(w.id, w);
     });
 
-    // Lưu lại warnings
+    // Merge warnings: giữ trạng thái read từ warnings cũ
+    const mergedWarnings = newWarnings.map(newW => {
+      const savedW = savedWarningsMap.get(newW.id);
+      if (savedW) {
+        // Warning đã tồn tại, giữ trạng thái read
+        return { ...newW, read: savedW.read };
+      }
+      // Warning mới, chưa đọc
+      return { ...newW, read: false };
+    });
+
+    // Lưu lại warnings đã merge
     await db.collection('users').doc(userId).update({
       healthWarnings: mergedWarnings,
+      lastWarningsUpdate: admin.firestore.FieldValue.serverTimestamp(),
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
@@ -1388,7 +1401,6 @@ app.put('/api/users/:userId/health-warnings/read-all', authenticateToken, async 
 
 // Thêm vào cuối file server.js
 console.log('✅ Health Score & Warnings API enabled');
-
 // ==================== SERVER START ====================
 
 const PORT = process.env.PORT || 3000;
