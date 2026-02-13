@@ -583,7 +583,7 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
                 Chào mừng bạn đến với PK MedLab
               </h2>
               <p className="text-[#0F766E] mb-4 leading-relaxed">
-                Hệ thống tra cứu thông tin thuốc dành cho sinh viên dược và các bạn yêu thích y dược học. <br />
+                Trợ lý an toàn dược phẩm cá nhân dành cho mọi người. <br />
                 Dữ liệu được tổng hợp từ các nguồn đáng tin cậy, phục vụ mục đích học tập và tham khảo.
               </p>
               <div className="flex gap-3">
