@@ -18,6 +18,7 @@ import {
   UtensilsCrossed,
   Pill,
   Search,
+  Clock,
 } from 'lucide-react';
 
 interface DailyCheckIn {
@@ -32,7 +33,10 @@ interface DailyCheckIn {
     spicyOily: boolean;
     lateNight: boolean;
   };
-  medications: string[];
+  medications: Array<{
+    name: string;
+    time: string;
+  }>;
   timestamp: string;
 }
 
@@ -157,7 +161,8 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
     lateNight: false,
   });
 
-  const [userMedications, setUserMedications] = useState<string[]>([]);
+  // Medication state with time
+  const [userMedications, setUserMedications] = useState<Array<{ name: string; time: string }>>([]);
   const [showMedicationSearch, setShowMedicationSearch] = useState(false);
   const [medicationSearchTerm, setMedicationSearchTerm] = useState('');
 
@@ -183,7 +188,11 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
           if (userDoc.exists()) {
             const data = userDoc.data();
             const medications = data.currentMedications || [];
-            setUserMedications(medications.map((m: any) => m.name));
+            // Load with existing time from profile
+            setUserMedications(medications.map((m: any) => ({
+              name: m.name,
+              time: m.time || 'Buổi sáng' // Default time if not set
+            })));
           }
           
           // Show reminder banner instead of auto-opening modal
@@ -221,8 +230,8 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
     .slice(0, 5);
 
   const addMedication = (drugName: string) => {
-    if (!userMedications.includes(drugName)) {
-      setUserMedications([...userMedications, drugName]);
+    if (!userMedications.some(m => m.name === drugName)) {
+      setUserMedications([...userMedications, { name: drugName, time: 'Buổi sáng' }]);
     }
     setMedicationSearchTerm('');
     setShowMedicationSearch(false);
@@ -230,6 +239,12 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
 
   const removeMedication = (index: number) => {
     setUserMedications(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const updateMedicationTime = (index: number, time: string) => {
+    setUserMedications(prev => prev.map((med, i) => 
+      i === index ? { ...med, time } : med
+    ));
   };
 
   const handleSubmitCheckIn = async () => {
@@ -249,30 +264,43 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
       const checkInDocRef = doc(db, 'users', currentUser.uid, 'dailyCheckIns', today);
       await setDoc(checkInDocRef, checkInData);
 
-      // Sync medications to profile
+      // Sync medications to profile WITH TIME
       if (userMedications.length > 0) {
         const userDocRef = doc(db, 'users', currentUser.uid);
         const userDoc = await getDoc(userDocRef);
         
         if (userDoc.exists()) {
           const existingMeds = userDoc.data().currentMedications || [];
-          const existingMedNames = existingMeds.map((m: any) => m.name);
+          const existingMedMap = new Map(existingMeds.map((m: any) => [m.name, m]));
           
-          // Add new medications that don't exist in profile
-          const newMeds = userMedications
-            .filter(medName => !existingMedNames.includes(medName))
-            .map(medName => ({
-              drugId: drugs.find(d => d.name === medName)?.id || '',
-              name: medName,
-              time: 'Từ khảo sát hàng ngày',
-              dateAdded: new Date().toISOString(),
-            }));
+          // Update existing medications with new time or add new ones
+          const updatedMeds = userMedications.map(med => {
+            const existing = existingMedMap.get(med.name);
+            if (existing) {
+              // Update existing medication with new time
+              return {
+                ...existing,
+                time: med.time,
+              };
+            } else {
+              // Add new medication
+              const drug = drugs.find(d => d.name === med.name);
+              return {
+                drugId: drug?.id || '',
+                name: med.name,
+                time: med.time,
+                dateAdded: new Date().toISOString(),
+              };
+            }
+          });
           
-          if (newMeds.length > 0) {
-            await updateDoc(userDocRef, {
-              currentMedications: [...existingMeds, ...newMeds],
-            });
-          }
+          // Merge with medications not in today's check-in
+          const checkInMedNames = new Set(userMedications.map(m => m.name));
+          const otherMeds = existingMeds.filter((m: any) => !checkInMedNames.has(m.name));
+          
+          await updateDoc(userDocRef, {
+            currentMedications: [...updatedMeds, ...otherMeds],
+          });
         }
       }
 
@@ -405,11 +433,11 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
                   </div>
                 </div>
 
-                {/* Medications */}
+                {/* Medications WITH TIME SELECTION */}
                 <div className="mb-8">
                   <h3 className="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
                     <Pill className="w-5 h-5 text-slate-600" />
-                    Thuốc đang dùng
+                    Thuốc đã uống hôm nay
                   </h3>
                   
                   {showMedicationSearch ? (
@@ -450,26 +478,49 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
                       </button>
                     </div>
                   ) : (
-                    <div className="flex flex-wrap gap-2">
+                    <div className="space-y-3">
                       {userMedications.map((med, index) => (
                         <div
                           key={index}
-                          className="bg-teal-50 text-teal-700 px-4 py-2 rounded-lg text-sl font-medium flex items-center gap-2 group"
+                          className="bg-teal-50 border border-teal-200 rounded-lg p-4"
                         >
-                          {med}
-                          <button
-                            onClick={() => removeMedication(index)}
-                            className="p-0.5 hover:bg-teal-200 rounded transition-colors"
-                          >
-                            <X className="w-3 h-3" />
-                          </button>
+                          <div className="flex items-start justify-between mb-3">
+                            <div className="flex items-center gap-3 flex-1">
+                              <Pill className="w-5 h-5 text-teal-600 flex-shrink-0" />
+                              <span className="font-semibold text-teal-900">{med.name}</span>
+                            </div>
+                            <button
+                              onClick={() => removeMedication(index)}
+                              className="p-1 hover:bg-teal-200 rounded transition-colors"
+                            >
+                              <X className="w-4 h-4 text-teal-700" />
+                            </button>
+                          </div>
+                          
+                          {/* Time Selection */}
+                          <div className="flex items-center gap-2">
+                            <Clock className="w-4 h-4 text-teal-600 flex-shrink-0" />
+                            <select
+                              value={med.time}
+                              onChange={(e) => updateMedicationTime(index, e.target.value)}
+                              className="flex-1 px-3 py-2 bg-white border border-teal-300 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-teal-500"
+                            >
+                              <option value="Buổi sáng">Buổi sáng</option>
+                              <option value="Buổi trưa">Buổi trưa</option>
+                              <option value="Buổi tối">Buổi tối</option>
+                              <option value="Trước bữa ăn">Trước bữa ăn</option>
+                              <option value="Sau bữa ăn">Sau bữa ăn</option>
+                              <option value="Trước khi ngủ">Trước khi ngủ</option>
+                              <option value="Khi cần">Khi cần</option>
+                            </select>
+                          </div>
                         </div>
                       ))}
                       <button
                         onClick={() => setShowMedicationSearch(true)}
-                        className="bg-slate-100 border border-slate-200 text-slate-600 px-4 py-2 rounded-lg text-sl font-medium flex items-center gap-2 hover:bg-slate-200 transition-colors"
+                        className="w-full bg-slate-100 border-2 border-dashed border-slate-300 text-slate-600 px-4 py-3 rounded-lg text-sl font-medium flex items-center justify-center gap-2 hover:bg-slate-200 transition-colors"
                       >
-                        <Plus className="w-4 h-4" />
+                        <Plus className="w-5 h-5" />
                         Thêm thuốc
                       </button>
                     </div>
@@ -484,7 +535,7 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
                       <p className="text-sl text-blue-900 font-medium mb-1">Lưu ý</p>
                       <p className="text-xs text-blue-800">
                         Thông tin này sẽ được sử dụng để phân tích xu hướng sức khỏe của bạn. 
-                        Hãy trả lời trung thực để nhận được tư vấn chính xác.
+                        Thời gian uống thuốc sẽ được cập nhật vào hồ sơ của bạn.
                       </p>
                     </div>
                   </div>

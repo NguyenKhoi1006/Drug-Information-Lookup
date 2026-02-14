@@ -199,7 +199,7 @@ export function HealthWarningsSection() {
                   </button>
 
                   {isExpanded && (
-                    <div className="px-4 pb-4 border-t border-current border-opacity-20">
+                    <div className="px-4 pb-4">
                       <div className="pt-4">
                         <h4 className={`font-semibold ${colors.text} mb-2`}>Chi tiết:</h4>
                         <p className={`text-sm ${colors.text} opacity-90 mb-4`}>

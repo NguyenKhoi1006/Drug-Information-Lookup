@@ -1,4 +1,3 @@
-
 import React from 'react';
 import { Mail, MapPin, Phone } from 'lucide-react';
 import styled from 'styled-components';
@@ -17,8 +16,8 @@ export function FooterComponent() {
 
   return (
     <footer className="relative">
-      {/* Main Footer Content */}
-      <section className="pt-8" >
+      {/* Main Footer Content - Hidden on mobile, shown on lg+ */}
+      <section className="pt-8 hidden lg:block">
         <div className="max-w-8xl mx-30 px-4 lg:px-8">
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-12">
             
@@ -167,9 +166,9 @@ export function FooterComponent() {
         </div>
       </section>
 
-      {/* Copyright */}
-      <div className="text-center py-4 px-2 font-semibold text-sl mt-[-50px]">
-        © {currentYear} NỀN TẢNG TRA CỨU THÀNH PHẦN THUỐC PK MEDLAB. All rights reserved.
+      {/* Copyright - Always visible on all screen sizes */}
+      <div className="text-center py-4 px-2 font-semibold text-xs lg:text-sm lg:mt-[-50px]">
+        © {currentYear} TRỢ LÝ AN TOÀN DƯỢC PHẨM CÁ NHÂN PK MEDLAB. All rights reserved.
       </div>
     </footer>
   );

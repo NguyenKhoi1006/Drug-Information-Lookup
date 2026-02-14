@@ -7,6 +7,8 @@ import type { Drug } from "../hooks/useRealtimeDrugs";
 import { useUserProfile } from "../hooks/Useuserprofile";
 import type { UserProfile as UserProfileType } from "../hooks/Useuserprofile";
 import { HealthWarningsSection } from '../components/HealthWarningsSection';
+import { MedicationHistorySection } from '../components/Medicationhistorysection';
+import { MedicationChartSection } from '../components/Medicationchartsection'
 import {
   User,
   Mail,
@@ -33,7 +35,6 @@ import {
   UtensilsCrossed,
   Clock,
 } from "lucide-react";
-import { describe } from "node:test";
 
 interface DailyCheckIn {
   date: string;
@@ -48,7 +49,10 @@ interface DailyCheckIn {
     spicyOily: boolean;
     lateNight: boolean;
   };
-  medications: string[];
+  medications: Array<{
+    name: string;
+    time: string;
+  }>;
   timestamp: string;
 }
 
@@ -313,20 +317,20 @@ const removeMedication = async (drugId: string) => {
 
 
   // Sync medications from daily check-in to profile medications
-  const syncMedicationsFromCheckIn = async (checkInMedications: string[]) => {
+  const syncMedicationsFromCheckIn = async (checkInMedications: Array<{ name: string; time: string }>) => {
     if (!currentUser || !profileData) return;
 
     const existingMedNames = profileData.currentMedications.map(m => m.name);
     
-    for (const medName of checkInMedications) {
-      if (!existingMedNames.includes(medName)) {
+    for (const med of checkInMedications) {
+      if (!existingMedNames.includes(med.name)) {
         // Find drug info from database
-        const drug = drugs.find(d => d.name === medName);
+        const drug = drugs.find(d => d.name === med.name);
         
         await addMedicationAPI({
           drugId: drug?.id || '',
-          name: medName,
-          time: 'Từ khảo sát hàng ngày',
+          name: med.name,
+          time: med.time,
         });
       }
     }
@@ -730,8 +734,6 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                   name="allergy"
                   type="text"
                   placeholder="Ví dụ: Penicillin, Aspirin..."
-                  value={medicationSearchTerm}
-                  onChange={(e) => setMedicationSearchTerm(e.target.value)}
                   required
                   className="w-full px-4 py-2.5 border border-red-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-red-500 focus:border-transparent"
                 />
@@ -779,7 +781,7 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
       <div className="min-h-screen bg-white">
         {/* Header */}
         <div className="border-b border-slate-200 bg-gradient-to-br from-blue-50 to-cyan-50">
-          <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
+          <div className="max-w-7xl mx-auto px-4 sm:px-6 py-8 sm:py-12">
             <div className="flex flex-col sm:flex-row gap-6 items-start">
               {/* Avatar */}
               <div className="relative group">
@@ -884,10 +886,10 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
           </div>
         </div>
 
-        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-8">
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
+        <div className="max-w-8xl mx-auto px-4 sm:px-6 py-8">
+          <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
             {/* Left Column - Main Content */}
-            <div className="lg:col-span-2 space-y-6">
+            <div className="lg:col-span-2 space-y-10">
               {/* Health Profile */}
               <div>
                 <h2 className="text-lg font-semibold mb-4">Hồ sơ sức khỏe</h2>
@@ -1141,10 +1143,14 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                           </div>
                           <div className="flex-1 min-w-0">
                             <p className="font-medium text-slate-900">{med.name}</p>
-                            <p className="text-xs text-slate-500 mt-1">
-                              Thời gian uống: {med.time}
-                            </p>
-                            <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
+                            <div className="flex items-center gap-2 mt-1">
+                              <Clock className="w-3 h-3 text-slate-500" />
+                              <span className="text-xs text-slate-500">
+                                Thời gian: {med.time || 'Chưa xác định'}
+                              </span>
+                            </div>
+                            
+                            <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1 mt-2">
                               <Calendar className="w-3 h-3" />
                               Thêm ngày {dateAdded}
                             </p>
@@ -1345,7 +1351,7 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
             </div>
 
             {/* Right Column - Sidebar */}
-            <div className="space-y-6">
+            <div className="lg:col-span-2 space-y-10">
               {/* Today's Health Check-In */}
               <div>
                 <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
@@ -1365,7 +1371,7 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                       <div className="h-2 bg-white/50 rounded-full overflow-hidden">
                         <div 
                           className="h-full bg-current opacity-60"
-                          style={{ width: `${overallScore}%` }}
+                          style={{ width: `${overallScore}%`, borderRadius: "20px" }}
                         />
                       </div>
                     </div>
@@ -1428,18 +1434,24 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                       </div>
                     </div>
 
-                    {/* Medications Taken Today */}
-                    {todayCheckIn.medications.length > 0 && (
+                    {/* Medications Taken Today WITH TIME */}
+                    {todayCheckIn.medications && todayCheckIn.medications.length > 0 && (
                       <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
                         <div className="flex items-center gap-2 mb-2">
                           <Pill className="w-4 h-4 text-slate-600" />
-                          <span className="text-xs font-medium text-slate-700">Đã uống thuốc</span>
+                          <span className="text-xs font-medium text-slate-700">Đã uống thuốc hôm nay</span>
                         </div>
-                        <div className="flex flex-wrap gap-1">
+                        <div className="space-y-1">
                           {todayCheckIn.medications.map((med, idx) => (
-                            <span key={idx} className="px-2 py-0.5 bg-teal-100 text-teal-700 rounded text-xs">
-                              {med}
-                            </span>
+                            <div key={idx} className="flex items-center justify-between text-xs">
+                              <span className="text-teal-700 font-medium">{typeof med === 'string' ? med : med.name}</span>
+                              {typeof med !== 'string' && med.time && (
+                                <span className="text-slate-500 flex items-center gap-1">
+                                  <Clock className="w-3 h-3" />
+                                  Thời gian: {med.time}
+                                </span>
+                              )}
+                            </div>
                           ))}
                         </div>
                       </div>
@@ -1477,18 +1489,14 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
               >
                 <div className="flex items-center justify-between mb-3">
                   <h3 className="font-semibold text-slate-900">
-                    Điểm sức khỏe
+                    Điểm sức khỏe hôm nay: <span className={`text-4xl font-bold mb-2 ${colors.text}`}>{score !== null ? `${score}/10` : "N/A"}</span><span className="text-2xl">   {todayCheckIn 
+                    ? `(${colors.script || ""})`
+                    : `` }</span>
                   </h3>
                   <Heart className={`w-5 h-5 ${colors.icon}`} />
                 </div>
 
-                <div className={`text-4xl font-bold mb-2 ${colors.text}`}>
-                  {score !== null ? `${score}/10` : ""} <br></br><span className="text-2xl">{todayCheckIn 
-                    ? `(${colors.script || ""})`
-                    : ``
-                  }</span>
-                </div>
-
+               
                 <p className="text-sm text-slate-600">
                   {todayCheckIn 
                     ? `Dữ liệu dựa trên khảo sát hàng ngày`
@@ -1496,8 +1504,14 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                   }
                 </p>
               </div>
+              
+              <MedicationHistorySection />
+              <MedicationChartSection />
             </div>
+
+            
           </div>
+          
         </div>
       </div>
     </>

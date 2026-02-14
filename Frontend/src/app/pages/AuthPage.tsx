@@ -95,7 +95,7 @@ export function AuthPage() {
               </h1>
             </div>
             <p className="text-xl text-slate-700 font-semibold">
-              Nền tảng tra cứu thuốc toàn diện
+              Trợ lý an toàn dược phẩm cá nhân
             </p>
             <p className="text-slate-600">
               Cá nhân hóa • An toàn • Đáng tin cậy
@@ -348,7 +348,7 @@ export function AuthPage() {
                   PK MedLab
                 </h1>
               </div>
-              <p className="text-slate-600 text-xs">Nền tảng tra cứu thuốc toàn diện</p>
+              <p className="text-slate-600 text-xs">Trợ lý an toàn dược phẩm cá nhân</p>
             </div>
           </div>
         </div>
