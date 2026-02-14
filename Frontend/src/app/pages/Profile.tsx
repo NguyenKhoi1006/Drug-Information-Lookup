@@ -1479,32 +1479,7 @@ const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
                     </p>
                   </div>
                 )}
-              </div>
-
-              
-
-              {/* Health Score */}
-             <div
-                className={`p-6 bg-gradient-to-br ${colors.bg} rounded-lg border`}
-              >
-                <div className="flex items-center justify-between mb-3">
-                  <h3 className="font-semibold text-slate-900">
-                    Điểm sức khỏe hôm nay: <span className={`text-4xl font-bold mb-2 ${colors.text}`}>{score !== null ? `${score}/10` : "N/A"}</span><span className="text-2xl">   {todayCheckIn 
-                    ? `(${colors.script || ""})`
-                    : `` }</span>
-                  </h3>
-                  <Heart className={`w-5 h-5 ${colors.icon}`} />
-                </div>
-
-               
-                <p className="text-sm text-slate-600">
-                  {todayCheckIn 
-                    ? `Dữ liệu dựa trên khảo sát hàng ngày`
-                    : `Hãy hoàn thành khảo sát hàng ngày để nhận điểm sức khỏe`
-                  }
-                </p>
-              </div>
-              
+              </div>              
               <MedicationHistorySection />
               <MedicationChartSection />
             </div>
