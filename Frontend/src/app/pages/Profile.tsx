@@ -396,46 +396,6 @@ const removeMedication = async (drugId: string) => {
   // Tính điểm tổng quan nếu có dữ liệu check-in
   const overallScore = todayCheckIn ? calculateOverallScore(todayCheckIn.metrics) : 0;
 
-  const getScoreColor = (score: number) => {
-  if (score < 5) {
-    return {
-      bg: "from-red-50 to-rose-50 border-red-200",
-      text: "text-red-600",
-      icon: "text-red-600",
-      script: "Cần cẩn trọng",
-    };
-  }
-  if (score < 8) {
-    return {
-      bg: "from-yellow-50 to-amber-50 border-yellow-200",
-      text: "text-yellow-600",
-      icon: "text-yellow-600",
-      script: "Trung bình",
-    };
-  }
-  if (score <= 10) {
-     return {
-    bg: "from-green-50 to-emerald-50 border-green-200",
-    text: "text-green-600",
-    icon: "text-green-600",
-    script: "Tốt",
-  };
-}
-  return {
-    bg: "grey",
-    text: "text-black",
-    icon: "text-black",
-    script: "N/A",
-  };
-};
-
-const score = todayCheckIn 
-  ? Math.round(overallScore / 10)
-  : profileData.healthConditions.length === 0 ? 10 : null;
-
-const colors = score !== null ? getScoreColor(score) : getScoreColor(10);
-
-
   return (
     <>
       {/* Medication Modal */}
