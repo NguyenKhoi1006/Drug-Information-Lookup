@@ -246,12 +246,11 @@ export function MedicationChartSection() {
 
   if (loading) {
     return (
-      <div className="flex flex-col items-center justify-center py-16">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-purple-200 rounded-full"></div>
-          <div className="w-16 h-16 border-4 border-purple-600 border-t-transparent rounded-full animate-spin absolute top-0"></div>
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <div className="text-center">
+          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <p className="text-slate-600 font-medium">Đang tải thông tin...</p>
         </div>
-        <p className="mt-4 text-slate-600 font-medium">Đang tải dữ liệu thống kê...</p>
       </div>
     );
   }
@@ -276,7 +275,7 @@ export function MedicationChartSection() {
       <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-violet-600 rounded-xl flex items-center justify-center shadow-lg">
+            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-violet-600 rounded-xl flex items-center justify-center ">
               <BarChart3 className="w-6 h-6 text-white" />
             </div>
             <div>
@@ -296,7 +295,7 @@ export function MedicationChartSection() {
               style={{borderRadius: "20px"}}
               title="Làm mới"
             >
-              <RefreshCw className={`w-5 h-5 text-slate-600 ${loading ? 'animate-spin' : ''}`} />
+              <RefreshCw className={`w-5 h-5 text-slate-600`} />
             </button>
             <button
               onClick={exportData}
@@ -315,7 +314,7 @@ export function MedicationChartSection() {
             onClick={() => setChartType('frequency')}
             className={`px-5 py-2.5 font-medium transition-all duration-200 ${
               chartType === 'frequency'
-                ? 'bg-gradient-to-r from-purple-500 to-violet-600 text-white shadow-lg'
+                ? 'bg-green-500 text-white'
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
             style={{borderRadius: "20px"}}
@@ -327,7 +326,7 @@ export function MedicationChartSection() {
             onClick={() => setChartType('daily')}
             className={`px-5 py-2.5 font-medium transition-all duration-200 ${
               chartType === 'daily'
-                ? 'bg-gradient-to-r from-purple-500 to-violet-600 text-white shadow-lg'
+                ? 'bg-green-500 text-white '
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
             style={{borderRadius: "20px"}}
@@ -339,7 +338,7 @@ export function MedicationChartSection() {
             onClick={() => setChartType('weekly')}
             className={`px-5 py-2.5 font-medium transition-all duration-200 ${
               chartType === 'weekly'
-                ? 'bg-gradient-to-r from-purple-500 to-violet-600 text-white shadow-lg'
+                ? 'bg-green-500 text-white '
                 : 'bg-slate-100 text-slate-600 hover:bg-slate-200'
             }`}
             style={{borderRadius: "20px"}}
@@ -669,7 +668,7 @@ export function MedicationChartSection() {
                 <div key={item.week}>
                   <div className="flex items-center justify-between mb-3">
                     <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 text-white font-bold shadow-lg">
+                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-black font-bold ">
                         {index + 1}
                       </div>
                       <div>
@@ -682,12 +681,12 @@ export function MedicationChartSection() {
                       <p className="text-xs text-slate-500">thuốc/ngày</p>
                     </div>
                   </div>
-                  <div className="h-10 bg-slate-100 rounded-xl overflow-hidden">
+                  <div className="h-2 bg-slate-100 rounded-xl overflow-hidden">
                     <div
-                      className="h-full bg-gradient-to-r from-green-500 to-emerald-500 rounded-xl flex items-center justify-end pr-4 transition-all duration-700"
+                      className="h-2 bg-black rounded-xl flex items-center justify-end pr-4 transition-all duration-700"
                       style={{ width: `${widthPercentage}%` }}
                     >
-                      <span className="text-white text-sm font-bold">{item.average}</span>
+                      
                     </div>
                   </div>
                 </div>
@@ -700,7 +699,7 @@ export function MedicationChartSection() {
       {/* Info Box */}
       <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6">
         <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0 shadow-lg">
+          <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0 ">
             <Info className="w-6 h-6 text-white" />
           </div>
           <div>
