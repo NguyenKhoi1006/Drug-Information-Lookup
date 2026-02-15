@@ -336,6 +336,16 @@ export function MedicationHistorySection() {
           </div>
         )}
 
+        
+      </div>
+
+      {/* Timeline */}
+      <div className="bg-white border border-slate-200 rounded-2xl p-6">
+        <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
+          <Clock className="w-5 h-5 text-blue-600" />
+          Dòng thời gian
+        </h3>
+
         {/* Filters */}
         <div className="flex flex-col sm:flex-row gap-3">
           <div className="flex-1 relative">
@@ -364,14 +374,8 @@ export function MedicationHistorySection() {
             </select>
           </div>
         </div>
-      </div>
 
-      {/* Timeline */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6">
-        <h3 className="text-lg font-semibold text-slate-900 mb-4 flex items-center gap-2">
-          <Clock className="w-5 h-5 text-blue-600" />
-          Dòng thời gian
-        </h3>
+        <br></br>
 
         {filteredRecords.length === 0 ? (
           <div className="text-center py-12">
@@ -558,21 +562,6 @@ export function MedicationHistorySection() {
         )}
       </div>
 
-      {/* Info Box */}
-      {filteredRecords.length > 0 && (
-        <div className="bg-blue-50 border border-blue-200 rounded-xl p-4">
-          <div className="flex items-start gap-3">
-            <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-            <div>
-              <p className="text-sm font-medium text-blue-900 mb-1">Lưu ý</p>
-              <p className="text-sm text-blue-800">
-                Lịch sử này bao gồm thuốc từ khảo sát hàng ngày VÀ thuốc thêm thủ công từ hồ sơ. 
-                Để có dữ liệu chính xác nhất, hãy hoàn thành khảo sát mỗi ngày và cập nhật thuốc khi cần.
-              </p>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }

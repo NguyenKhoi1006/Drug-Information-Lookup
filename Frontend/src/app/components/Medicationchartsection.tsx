@@ -705,7 +705,7 @@ export function MedicationChartSection() {
           <div>
             <h4 className="text-sm font-bold text-blue-900 mb-2">Lưu ý về dữ liệu thống kê</h4>
             <p className="text-sm text-blue-800 leading-relaxed">
-              Biểu đồ này bao gồm dữ liệu từ khảo sát hàng ngày VÀ thuốc thêm thủ công từ hồ sơ. 
+              Biểu đồ này bao gồm dữ liệu từ khảo sát hàng ngày và thuốc thêm thủ công từ hồ sơ. 
               Để có thống kê chính xác và đầy đủ nhất, hãy hoàn thành khảo sát mỗi ngày và cập nhật thuốc khi cần.
             </p>
           </div>
