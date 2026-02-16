@@ -10,7 +10,6 @@ export function AuthPage() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [rememberMe, setRememberMe] = useState(false);
   const [agreedToTerms, setAgreedToTerms] = useState(false);
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -69,7 +68,6 @@ export function AuthPage() {
     setActiveTab(tab);
     setError("");
     setAgreedToTerms(false);
-    setRememberMe(false);
     setEmail("");
     setPassword("");
   };
@@ -223,16 +221,6 @@ export function AuthPage() {
                 {/* Login Options */}
                 {activeTab === "login" && (
                   <div className="flex items-center justify-between pt-2">
-                    <label className="flex items-center gap-2 cursor-pointer">
-                      <input
-                        type="checkbox"
-                        checked={rememberMe}
-                        onChange={(e) => setRememberMe(e.target.checked)}
-                        className="w-4 h-4 rounded border-slate-300 bg-white text-teal-500 focus:ring-teal-500/20"
-                        disabled={loading}
-                      />
-                      <span className="text-sm text-slate-700 ml-2">Ghi nhớ đăng nhập</span>
-                    </label>
                     <button
                       type="button"
                       className="text-sm text-teal-600 hover:text-teal-700 font-medium transition-colors"
