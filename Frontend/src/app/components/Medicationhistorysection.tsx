@@ -442,7 +442,7 @@ export function MedicationHistorySection() {
                             {record.hasManualMeds && (
                               <p className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded-full flex items-center gap-1">
                                 <Star className="w-3 h-3" />
-                                Có thuốc thủ công
+                                Có thuốc được thêm thủ công
                               </p>
                             )}
                           </div>
