@@ -3,7 +3,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useUserProfile } from './Useuserprofile';
 import type { Drug } from './useRealtimeDrugs';
 
-// Types cho analysis results
+// Types
 export interface DrugInteractionWarning {
   interactingDrugId: string;
   interactingDrugName: string;
@@ -50,56 +50,88 @@ export interface DrugAnalysisResult {
   safetyOverview: SafetyOverview;
 }
 
-// Cấu hình mức độ nghiêm trọng
 const SEVERITY_CONFIG = {
-  minor: {
-    label: 'Nhẹ',
-    color: 'yellow',
-    icon: '⚠️',
-    priority: 1
-  },
-  moderate: {
-    label: 'Trung bình',
-    color: 'orange',
-    icon: '⚠️',
-    priority: 2
-  },
-  major: {
-    label: 'Nghiêm trọng',
-    color: 'red',
-    icon: '🚨',
-    priority: 3
-  },
-  severe: {
-    label: 'Rất nghiêm trọng',
-    color: 'red',
-    icon: '🚨',
-    priority: 4
-  },
-  warning: {
-    label: 'Cảnh báo',
-    color: 'yellow',
-    icon: '⚠️',
-    priority: 1
-  },
-  contraindicated: {
-    label: 'Chống chỉ định',
-    color: 'red',
-    icon: '🚫',
-    priority: 3
-  },
-  absolute_contraindicated: {
-    label: 'Tuyệt đối chống chỉ định',
-    color: 'red',
-    icon: '🚫',
-    priority: 4
-  },
-  mild: {
-    label: 'Nhẹ',
-    color: 'yellow',
-    icon: '⚠️',
-    priority: 1
+  minor: { label: 'Nhẹ', color: 'yellow', icon: '⚠️', priority: 1 },
+  moderate: { label: 'Trung bình', color: 'orange', icon: '⚠️', priority: 2 },
+  major: { label: 'Nghiêm trọng', color: 'red', icon: '🚨', priority: 3 },
+  severe: { label: 'Rất nghiêm trọng', color: 'red', icon: '🚨', priority: 4 },
+  warning: { label: 'Cảnh báo', color: 'yellow', icon: '⚠️', priority: 1 },
+  contraindicated: { label: 'Chống chỉ định', color: 'red', icon: '🚫', priority: 3 },
+  absolute_contraindicated: { label: 'Tuyệt đối chống chỉ định', color: 'red', icon: '🚫', priority: 4 },
+  mild: { label: 'Nhẹ', color: 'yellow', icon: '⚠️', priority: 1 }
+};
+
+const DISEASE_SYNONYMS: Record<string, string[]> = {
+  'liver': ['gan', 'liver', 'hepatic', 'hepato'],
+  'cirrhosis': ['xơ gan', 'cirrhosis', 'gan xơ hóa'],
+  'hepatitis': ['viêm gan', 'hepatitis', 'viêm nhiễm gan', 'viem gan'],
+  'liver_failure': ['suy gan', 'liver failure', 'gan suy', 'suy chức năng gan'],
+  'fatty_liver': ['gan nhiễm mỡ', 'fatty liver', 'gan mỡ', 'steatosis'],
+  'kidney': ['thận', 'kidney', 'renal', 'nephro', 'than'],
+  'kidney_failure': ['suy thận', 'kidney failure', 'renal failure', 'thận suy'],
+  'heart': ['tim', 'heart', 'cardiac', 'cardio'],
+  'heart_failure': ['suy tim', 'heart failure', 'cardiac failure', 'tim suy'],
+  'hypertension': ['tăng huyết áp', 'hypertension', 'huyết áp cao', 'cao huyết áp', 'cao huyet ap'],
+  'stomach': ['dạ dày', 'stomach', 'gastric', 'gastro', 'da day'],
+  'gastritis': ['viêm dạ dày', 'gastritis', 'viêm niêm mạc dạ dày', 'viem da day'],
+  'peptic_ulcer': ['loét dạ dày', 'peptic ulcer', 'stomach ulcer', 'loét tiêu hóa', 'loet da day'],
+  'lung': ['phổi', 'lung', 'pulmonary', 'respiratory', 'phoi'],
+  'lungs': ['phổi', 'lungs', 'pulmonary', 'respiratory', 'phoi'],
+  'asthma': ['hen suyễn', 'asthma', 'hen phế quản', 'hen', 'hen suyen'],
+  'diabetes': ['đái tháo đường', 'diabetes', 'tiểu đường', 'đường huyết cao', 'tieu duong'],
+  'hemophilia': ['bệnh máu khó đông', 'hemophilia', 'roi loan dong mau', 'rối loạn đông máu'],
+};
+
+const normalizeText = (text: string): string => {
+  if (!text) return '';
+  return text
+    .toLowerCase()
+    .trim()
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[đĐ]/g, 'd')
+    .replace(/\s+/g, ' ');
+};
+
+const isMatchingCondition = (userCondition: string, drugCondition: string): boolean => {
+  if (!userCondition || !drugCondition) return false;
+  
+  const normalizedUser = normalizeText(userCondition);
+  const normalizedDrug = normalizeText(drugCondition);
+  
+  
+  if (normalizedUser.includes(normalizedDrug) || normalizedDrug.includes(normalizedUser)) {
+    return true;
   }
+  
+  for (const [key, synonymGroup] of Object.entries(DISEASE_SYNONYMS)) {
+    const userMatches = synonymGroup.some(syn => {
+      const normalizedSyn = normalizeText(syn);
+      return normalizedUser.includes(normalizedSyn) || normalizedSyn.includes(normalizedUser);
+    });
+    
+    const drugMatches = synonymGroup.some(syn => {
+      const normalizedSyn = normalizeText(syn);
+      return normalizedDrug.includes(normalizedSyn) || normalizedSyn.includes(normalizedDrug);
+    });
+    
+    if (userMatches && drugMatches) {
+      return true;
+    }
+  }
+  
+  const userWords = normalizedUser.split(' ').filter(w => w.length > 2);
+  const drugWords = normalizedDrug.split(' ').filter(w => w.length > 2);
+  
+  for (const userWord of userWords) {
+    for (const drugWord of drugWords) {
+      if (userWord === drugWord || userWord.includes(drugWord) || drugWord.includes(userWord)) {
+        return true;
+      }
+    }
+  }
+  
+  return false;
 };
 
 export function useDrugAnalysis(selectedDrug: Drug | null) {
@@ -110,7 +142,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  // Phân tích tương tác thuốc
   const analyzeDrugInteractions = useCallback((drug: Drug): DrugInteractionWarning[] => {
     if (!profile || !profile.currentMedications || profile.currentMedications.length === 0) {
       return [];
@@ -118,10 +149,8 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
 
     const warnings: DrugInteractionWarning[] = [];
 
-    // Lấy danh sách tương tác từ drug data
     if (drug.interactions && drug.interactions.length > 0) {
       drug.interactions.forEach(interaction => {
-        // Kiểm tra xem người dùng có đang dùng thuốc tương tác này không
         const isUsingInteractingDrug = profile.currentMedications.some(
           med => med.drugId === interaction.drugId || med.name === interaction.drugName
         );
@@ -139,7 +168,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
       });
     }
 
-    // Sắp xếp theo mức độ nghiêm trọng
     return warnings.sort((a, b) => {
       const priorityA = SEVERITY_CONFIG[a.severityLevel]?.priority || 0;
       const priorityB = SEVERITY_CONFIG[b.severityLevel]?.priority || 0;
@@ -147,7 +175,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
     });
   }, [profile]);
 
-  // Phân tích cảnh báo dị ứng
   const analyzeAllergies = useCallback((drug: Drug): AllergyWarning[] => {
     if (!profile || !profile.allergies || profile.allergies.length === 0) {
       return [];
@@ -155,23 +182,27 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
 
     const warnings: AllergyWarning[] = [];
 
-    // Kiểm tra thành phần gây dị ứng
     if (drug.allergens && drug.allergens.length > 0) {
       drug.allergens.forEach(allergen => {
-        // Tìm xem người dùng có dị ứng với thành phần này không
-        const userAllergy = profile.allergies.find(
-          allergy => allergy.toLowerCase().includes(allergen.toLowerCase()) ||
-                     allergen.toLowerCase().includes(allergy.toLowerCase())
+        const userAllergy = profile.allergies.find(allergy =>
+          isMatchingCondition(allergy, allergen)
         );
 
-        
+        if (userAllergy) {
+          warnings.push({
+            allergen: allergen,
+            userAllergyId: userAllergy,
+            severityLevel: 'severe',
+            symptoms: ['Phản ứng dị ứng với thành phần này'],
+            recommendation: `Cảnh báo: Bạn có tiền sử dị ứng với ${allergen}. Không nên sử dụng ${drug.name}. Vui lòng tham khảo bác sĩ.`,
+            shouldAvoid: true
+          });
+        }
       });
     }
 
-    // Kiểm tra tên thuốc trực tiếp
-    const isDrugAllergy = profile.allergies.some(
-      allergy => drug.name.toLowerCase().includes(allergy.toLowerCase()) ||
-                 allergy.toLowerCase().includes(drug.name.toLowerCase())
+    const isDrugAllergy = profile.allergies.some(allergy =>
+      isMatchingCondition(allergy, drug.name)
     );
 
     if (isDrugAllergy) {
@@ -188,103 +219,82 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
     return warnings;
   }, [profile]);
 
-  // Phân tích chống chỉ định với bệnh lý
   const analyzeContraindications = useCallback((drug: Drug): ContraindicationWarning[] => {
     if (!profile || !profile.healthConditions || profile.healthConditions.length === 0) {
       return [];
     }
 
     const warnings: ContraindicationWarning[] = [];
+    const processedPairs = new Set<string>();
 
-    // Kiểm tra chống chỉ định từ drug data
-    const contraindicationsArray = Array.isArray(drug.contraindications)
-    ? drug.contraindications
-    : drug.contraindications
-        ? Object.values(drug.contraindications)
-        : [];
-
-    contraindicationsArray.forEach((contraindication: any) => {
-    const drugCondition = String(contraindication.condition || '').toLowerCase();
-
-    const hasCondition = profile.healthConditions.some((condition) => {
-    const userCondition = String(condition || '').toLowerCase();
-    if (!userCondition || !drugCondition) return false;
-
-    return (
-        userCondition.includes(drugCondition) ||
-        drugCondition.includes(userCondition)
-    );
-    });
-
-    if (hasCondition) {
-        warnings.push({
-        condition: contraindication.condition,
-        userConditionId: contraindication.condition,
-        severityLevel: contraindication.severityLevel,
-        reason: contraindication.reason,
-        recommendation: contraindication.recommendation,
-        shouldAvoid:
-            contraindication.severityLevel === 'absolute_contraindicated' ||
-            contraindication.severityLevel === 'contraindicated'
-        });
+    // TRY TO READ contraindicationDetails FIRST, then fallback to contraindications
+    let contraindicationsArray: any[] = [];
+    
+    // Priority 1: contraindicationDetails (array of objects with full info)
+    if ((drug as any).contraindicationDetails && Array.isArray((drug as any).contraindicationDetails)) {
+      contraindicationsArray = (drug as any).contraindicationDetails;
     }
-    });
+    // Priority 2: contraindications as array
+    else if (Array.isArray(drug.contraindications)) {
+      contraindicationsArray = drug.contraindications;
+    }
+    // Priority 3: contraindications as object
+    else if (drug.contraindications && typeof drug.contraindications === 'object') {
+      contraindicationsArray = Object.values(drug.contraindications)
+    }
+    // Priority 4: contraindications as string - split it
+    else if (typeof drug.contraindications === 'string' && (drug.contraindications as string).trim()) {
+      const parts = (drug.contraindications as string).split(',').map((s: string) => s.trim()).filter(Boolean);
+      contraindicationsArray = parts.map((condition: string) => ({
+        condition: condition,
+        severityLevel: 'warning' as const,
+        reason: `Chống chỉ định với ${condition}`,
+        recommendation: 'Tham khảo bác sĩ trước khi sử dụng'
+      }));
+    }
 
 
-    // Phân tích dựa trên organ risks và health conditions
-    if (drug.organRisks && drug.organRisks.length > 0) {
-      // Map organ risks với health conditions
-      const organConditionMap: Record<string, string[]> = {
-        liver: ['suy gan', 'viêm gan', 'xơ gan', 'gan nhiễm mỡ'],
-        kidney: ['suy thận', 'viêm thận', 'sỏi thận', 'thận mãn'],
-        heart: ['suy tim', 'nhồi máu cơ tim', 'rối loạn nhịp tim', 'tim mạch'],
-        stomach: ['viêm dạ dày', 'loét dạ dày', 'trào ngược'],
-        lungs: ['hen suyễn', 'bpoc', 'lao phổi', 'viêm phổi'],
-        brain: ['động kinh', 'parkinson', 'alzheimer', 'đột quỵ']
-      };
-
-      drug.organRisks.forEach(risk => {
-        const relatedConditions = organConditionMap[risk.organ.toLowerCase()] || [];
+    if (contraindicationsArray.length > 0) {
+      contraindicationsArray.forEach((contraindication: any, index) => {
+        const drugCondition = String(contraindication.condition || contraindication || '');
         
-        relatedConditions.forEach(conditionKeyword => {
-          const hasRelatedCondition = profile.healthConditions.some(
-            condition => condition.toLowerCase().includes(conditionKeyword)
-          );
+        if (!drugCondition) {
+          return;
+        }
 
-          if (hasRelatedCondition && risk.riskLevel !== 'safe') {
-            const severityMap: Record<string, ContraindicationWarning['severityLevel']> = {
-              'caution': 'warning',
-              'danger': 'contraindicated'
-            };
-
-            warnings.push({
-              condition: conditionKeyword,
-              userConditionId: conditionKeyword,
-              severityLevel: severityMap[risk.riskLevel] || 'warning',
-              reason: `${drug.name} có nguy cơ ${risk.riskLevel === 'danger' ? 'cao' : 'trung bình'} đối với ${risk.organ}. ${risk.reason}`,
-              recommendation: risk.riskLevel === 'danger' 
-                ? `Cần tham khảo ý kiến bác sĩ trước khi sử dụng do bạn có tiền sử bệnh ${conditionKeyword}.`
-                : `Sử dụng thận trọng và theo dõi chặt chẽ. Tham khảo bác sĩ nếu có triệu chứng bất thường.`,
-              shouldAvoid: risk.riskLevel === 'danger'
-            });
+        let foundMatch = false;
+        profile.healthConditions.forEach((userCondition: string) => {
+          if (isMatchingCondition(userCondition, drugCondition)) {
+            const pairKey = `contraindication-${normalizeText(userCondition)}-${normalizeText(drugCondition)}`;
+            
+            if (!processedPairs.has(pairKey)) {
+              processedPairs.add(pairKey);
+              foundMatch = true;
+              
+              
+              warnings.push({
+                condition: drugCondition, // Hiển thị tên bệnh từ DRUG DATA, không phải user
+                userConditionId: userCondition, // Lưu tên bệnh của user để reference
+                severityLevel: contraindication.severityLevel || 'warning',
+                reason: contraindication.reason || `Chống chỉ định với ${drugCondition}`,
+                recommendation: contraindication.recommendation || 'Tham khảo bác sĩ trước khi sử dụng',
+                shouldAvoid:
+                  contraindication.severityLevel === 'absolute_contraindicated' ||
+                  contraindication.severityLevel === 'contraindicated'
+              });
+            } 
           }
         });
       });
     }
 
-    // Loại bỏ duplicates và sắp xếp
-    const uniqueWarnings = warnings.filter((warning, index, self) =>
-      index === self.findIndex(w => w.condition === warning.condition)
-    );
-
-    return uniqueWarnings.sort((a, b) => {
+    return warnings.sort((a, b) => {
       const priorityA = SEVERITY_CONFIG[a.severityLevel]?.priority || 0;
       const priorityB = SEVERITY_CONFIG[b.severityLevel]?.priority || 0;
       return priorityB - priorityA;
     });
   }, [profile]);
 
-  // Tạo safety overview
   const createSafetyOverview = useCallback((
     interactions: DrugInteractionWarning[],
     allergies: AllergyWarning[],
@@ -296,7 +306,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
       contraindications: contraindications.length
     };
 
-    // Kiểm tra có cảnh báo nghiêm trọng không
     const hasCriticalAllergy = allergies.some(a => a.shouldAvoid);
     const hasCriticalInteraction = interactions.some(i => i.shouldAvoid);
     const hasCriticalContraindication = contraindications.some(c => c.shouldAvoid);
@@ -306,7 +315,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
     let mainConcerns: string[] = [];
     let generalRecommendation = '';
 
-    // Xác định mức độ rủi ro tổng thể
     if (hasCriticalAllergy) {
       overallRiskLevel = 'critical';
       canUse = false;
@@ -347,7 +355,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
     };
   }, []);
 
-  // Thực hiện phân tích
   const performAnalysis = useCallback(() => {
     if (!selectedDrug || !profile) {
       setAnalysis(null);
@@ -358,12 +365,10 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
     setError(null);
 
     try {
-      // Phân tích từng loại cảnh báo
       const drugInteractions = analyzeDrugInteractions(selectedDrug);
       const allergyWarnings = analyzeAllergies(selectedDrug);
       const contraindicationWarnings = analyzeContraindications(selectedDrug);
 
-      // Tạo safety overview
       const safetyOverview = createSafetyOverview(
         drugInteractions,
         allergyWarnings,
@@ -384,7 +389,6 @@ export function useDrugAnalysis(selectedDrug: Drug | null) {
     }
   }, [selectedDrug, profile, analyzeDrugInteractions, analyzeAllergies, analyzeContraindications, createSafetyOverview]);
 
-  // Auto analyze khi drug hoặc profile thay đổi
   useEffect(() => {
     performAnalysis();
   }, [performAnalysis]);

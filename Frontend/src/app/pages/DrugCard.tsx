@@ -108,7 +108,12 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
             <XCircle className="w-4 h-4 text-orange-600 flex-shrink-0 mt-0.5" />
             <div className="min-w-0">
               <p className="text-xs text-slate-500 font-semibold uppercase tracking-tight">Không dùng</p>
-              <p className="text-xs text-slate-900 font-medium line-clamp-1">{drug.contraindications || 'N/A'}</p>
+              <p className="text-xs text-slate-900 font-medium line-clamp-1">
+                {Array.isArray(drug.contraindications)
+                  ? drug.contraindications.map(c => c.condition).join(", ")
+                  : typeof drug.contraindications === "string"
+                    ? drug.contraindications
+                    : "N/A"}</p>
             </div>
           </div>
         </div>
