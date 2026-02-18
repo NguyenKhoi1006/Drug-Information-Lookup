@@ -166,6 +166,9 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
   const [userMedications, setUserMedications] = useState<Array<{ name: string; time: string }>>([]);
   const [showMedicationSearch, setShowMedicationSearch] = useState(false);
   const [medicationSearchTerm, setMedicationSearchTerm] = useState('');
+  
+  // ⭐ Lưu danh sách thuốc BAN ĐẦU để biết thuốc nào bị bỏ chọn
+  const [initialMedications, setInitialMedications] = useState<string[]>([]);
 
   // Check if user has checked in today
   useEffect(() => {
@@ -187,10 +190,13 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
           if (userDoc.exists()) {
             const data = userDoc.data();
             const medications = data.currentMedications || [];
-            setUserMedications(medications.map((m: any) => ({
+            const medList = medications.map((m: any) => ({
               name: m.name,
               time: m.time || 'Buổi sáng'
-            })));
+            }));
+            setUserMedications(medList);
+            // ⭐ Lưu danh sách ban đầu
+            setInitialMedications(medications.map((m: any) => m.name));
           }
           
           setTimeout(() => {
@@ -273,39 +279,74 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
       const checkInDocRef = doc(db, 'users', currentUser.uid, 'dailyCheckIns', today);
       await setDoc(checkInDocRef, checkInData);
 
-      if (userMedications.length > 0) {
-        const userDocRef = doc(db, 'users', currentUser.uid);
-        const userDoc = await getDoc(userDocRef);
+      // ⭐ SYNC MEDICATIONS + MEDICATION HISTORY
+      const userDocRef = doc(db, 'users', currentUser.uid);
+      const userDoc = await getDoc(userDocRef);
+      
+      if (userDoc.exists()) {
+        const existingMeds = userDoc.data().currentMedications || [];
+        const medicationHistory = userDoc.data().medicationHistory || [];
+        const existingMedMap = new Map(existingMeds.map((m: any) => [m.name, m]));
         
-        if (userDoc.exists()) {
-          const existingMeds = userDoc.data().currentMedications || [];
-          const existingMedMap = new Map(existingMeds.map((m: any) => [m.name, m]));
-          
-          const updatedMeds = userMedications.map(med => {
-            const existing = existingMedMap.get(med.name);
-            if (existing) {
-              return {
-                ...existing,
-                time: med.time,
-              };
-            } else {
-              const drug = drugs.find(d => d.name === med.name);
-              return {
-                drugId: drug?.id || '',
-                name: med.name,
-                time: med.time,
-                dateAdded: new Date().toISOString(),
-              };
-            }
-          });
-          
-          const checkInMedNames = new Set(userMedications.map(m => m.name));
-          const otherMeds = existingMeds.filter((m: any) => !checkInMedNames.has(m.name));
-          
-          await updateDoc(userDocRef, {
-            currentMedications: [...updatedMeds, ...otherMeds],
-          });
-        }
+        // 1. Xử lý thuốc trong check-in hôm nay
+        const checkInMedNames = new Set(userMedications.map(m => m.name));
+        const updatedMeds = userMedications.map(med => {
+          const existing = existingMedMap.get(med.name);
+          if (existing) {
+            return { ...existing, time: med.time };
+          } else {
+            const drug = drugs.find(d => d.name === med.name);
+            return {
+              drugId: drug?.id || '',
+              name: med.name,
+              time: med.time,
+              dateAdded: new Date().toISOString(),
+            };
+          }
+        });
+        
+        // 2. Tìm thuốc bị BỎ CHỌN
+        const removedMedNames = new Set(
+          initialMedications.filter(name => !checkInMedNames.has(name))
+        );
+        
+        // 3. Cập nhật MEDICATION HISTORY cho thuốc bị bỏ chọn
+        const updatedHistory = medicationHistory.map((entry: any) => {
+          if (removedMedNames.has(entry.name) && entry.status === 'active') {
+            return {
+              ...entry,
+              status: 'stopped',
+              dateRemoved: new Date().toISOString(),
+            };
+          }
+          return entry;
+        });
+        
+        // 4. Thêm thuốc MỚI vào history
+        const newMeds = userMedications.filter(
+          med => !existingMedMap.has(med.name)
+        );
+        const newHistoryEntries = newMeds.map(med => {
+          const drug = drugs.find(d => d.name === med.name);
+          return {
+            drugId: drug?.id || '',
+            name: med.name,
+            time: med.time,
+            dateAdded: new Date().toISOString(),
+            status: 'active' as const,
+          };
+        });
+        
+        // 5. Giữ lại thuốc không trong check-in và không bị bỏ chọn
+        const keptMeds = existingMeds.filter((m: any) => 
+          !checkInMedNames.has(m.name) && !removedMedNames.has(m.name)
+        );
+        
+        // 6. Update Firestore - CẢ currentMedications VÀ medicationHistory
+        await updateDoc(userDocRef, {
+          currentMedications: [...updatedMeds, ...keptMeds],
+          medicationHistory: [...updatedHistory, ...newHistoryEntries],
+        });
       }
 
       setHasCheckedInToday(true);
@@ -349,8 +390,7 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
               <div className="relative">
                 <button
                   onClick={() => setShowReminderPopup(false)}
-                  style={{borderRadius: '20px'}}
-                  className="absolute -top-2 -right-2 w-8 h-8 bg-slate-100 hover:bg-slate-200 flex items-center justify-center transition-colors group"
+                  className="absolute -top-2 -right-2 w-8 h-8 bg-slate-100 hover:bg-slate-200 rounded-full flex items-center justify-center transition-colors group"
                 >
                   <X className="w-4 h-4 text-slate-600 group-hover:text-slate-900" />
                 </button>
@@ -383,8 +423,7 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
                       setShowCheckInModal(true);
                       setShowReminderPopup(false);
                     }}
-                    style={{borderRadius: '20px'}}
-                    className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white px-4 py-2.5 font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
+                    className="flex-1 bg-gradient-to-r from-teal-500 to-cyan-500 hover:from-teal-600 hover:to-cyan-600 text-white px-4 py-2.5 rounded-xl font-semibold text-sm shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2"
                   >
                     <Sparkles className="w-4 h-4" />
                     Làm ngay
@@ -394,8 +433,7 @@ export function OverviewSection({ medicationCount, onNavigate }: OverviewSection
                       setShowReminderPopup(false);
                       setShowStickyBanner(true);
                     }}
-                    style={{borderRadius: '20px'}}
-                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 font-medium text-sm transition-colors"
+                    className="px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl font-medium text-sm transition-colors"
                   >
                     Để sau
                   </button>
