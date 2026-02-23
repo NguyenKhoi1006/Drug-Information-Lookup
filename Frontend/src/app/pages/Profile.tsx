@@ -1394,29 +1394,7 @@ const removeMedication = async (drugId: string) => {
                       </div>
                     </div>
 
-                    {/* Medications Taken Today WITH TIME */}
-                    {todayCheckIn.medications && todayCheckIn.medications.length > 0 && (
-                      <div className="p-3 bg-slate-50 border border-slate-200 rounded-lg">
-                        <div className="flex items-center gap-2 mb-2">
-                          <Pill className="w-4 h-4 text-slate-600" />
-                          <span className="text-xs font-medium text-slate-700">Đã uống thuốc hôm nay</span>
-                        </div>
-                        <div className="space-y-1">
-                          {todayCheckIn.medications.map((med, idx) => (
-                            <div key={idx} className="flex items-center justify-between text-xs">
-                              <span className="text-teal-700 font-medium">{typeof med === 'string' ? med : med.name}</span>
-                              {typeof med !== 'string' && med.time && (
-                                <span className="text-slate-500 flex items-center gap-1">
-                                  <Clock className="w-3 h-3" />
-                                  Thời gian: {med.time}
-                                </span>
-                              )}
-                            </div>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-
+                    
                     {/* Timestamp */}
                     <div className="flex items-center gap-2 text-xs text-slate-500 pt-2 border-t border-slate-200">
                       <Clock className="w-3 h-3" />

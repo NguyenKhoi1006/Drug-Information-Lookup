@@ -19,6 +19,16 @@ function buildApiUrl(endpoint: string): string {
   return `${API_BASE_URL}${endpoint}`;
 }
 
+// ✅ Type cho lịch sử thuốc (append-only, không bao giờ xóa)
+export interface MedicationHistoryEntry {
+  drugId: string;
+  name: string;
+  time: string;
+  dateAdded: string;
+  dateRemoved?: string;
+  status: 'active' | 'stopped';
+}
+
 export interface UserProfile {
   uid: string;
   displayName: string;
@@ -41,6 +51,8 @@ export interface UserProfile {
     time: string;
     dateAdded: string;
   }>;
+  // ✅ THÊM: Lịch sử thuốc - chỉ append, không xóa
+  medicationHistory: MedicationHistoryEntry[];
   allergies: string[];
   notifications: {
     medicationReminders: boolean;
@@ -328,7 +340,6 @@ export function useUserProfile() {
     }
   };
 
-  // Phân tích thuốc cá nhân hóa
   const analyzeDrug = async (drugId: string) => {
     if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
 

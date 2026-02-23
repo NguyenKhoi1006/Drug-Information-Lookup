@@ -1,30 +1,23 @@
-// MedicationHistorySection.tsx - Component hiển thị lịch sử sử dụng thuốc
-// ✅ FIXED: Merge dữ liệu từ dailyCheckIns VÀ currentMedications (thuốc thêm thủ công)
+// MedicationHistorySection.tsx
+// ✅ Realtime: onSnapshot thay getDocs
+// ✅ Hien thi 4 ngay dau, scroll de xem them
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { collection, query, orderBy, limit, getDocs } from 'firebase/firestore';
+import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { useUserProfile } from '../hooks/Useuserprofile';
 import { 
-  Pill, 
-  Calendar, 
-  Clock, 
-  TrendingUp, 
-  Filter,
-  Search,
-  ChevronDown,
-  ChevronUp,
-  AlertCircle,
-  CheckCircle2,
-  Info,
-  Star
+  Pill, Calendar, Clock, TrendingUp, Filter, Search,
+  ChevronDown, ChevronUp, CheckCircle2, Info, Star
 } from 'lucide-react';
 
-// ✅ CẬP NHẬT: Hỗ trợ cả format cũ (string) và mới (object)
 interface MedicationItem {
   name: string;
   time?: string;
+  status?: 'active' | 'stopped';
+  dateAdded?: string;
+  dateRemoved?: string;
 }
 
 interface MedicationRecord {
@@ -41,234 +34,310 @@ interface MedicationStats {
   averageMedsPerDay: number;
 }
 
-// ✅ Helper function để lấy tên thuốc
-const getMedicationName = (med: string | MedicationItem): string => {
-  return typeof med === 'string' ? med : med.name;
-};
+const getMedicationName = (med: string | MedicationItem): string =>
+  typeof med === 'string' ? med : med.name;
 
-// ✅ Helper function để lấy thời gian uống
-const getMedicationTime = (med: string | MedicationItem): string | null => {
-  return typeof med === 'string' ? null : (med.time || null);
-};
+const getMedicationTime = (med: string | MedicationItem): string | null =>
+  typeof med === 'string' ? null : (med.time || null);
+
+const getMedicationStatus = (med: string | MedicationItem): 'active' | 'stopped' =>
+  typeof med === 'string' ? 'active' : (med.status || 'active');
+
+const getMedDateAdded = (med: string | MedicationItem): string | null =>
+  typeof med === 'string' ? null : (med.dateAdded || null);
+
+const getMedDateRemoved = (med: string | MedicationItem): string | null =>
+  typeof med === 'string' ? null : (med.dateRemoved || null);
+
+const fmtDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
+const INITIAL_VISIBLE = 4; // So ngay hien thi ban dau
 
 export function MedicationHistorySection() {
   const { currentUser } = useAuth();
-  const { profile } = useUserProfile(); // ✅ NEW: Lấy profile để có currentMedications
-  const [records, setRecords] = useState<MedicationRecord[]>([]);
-  const [filteredRecords, setFilteredRecords] = useState<MedicationRecord[]>([]);
+  const { profile, loading: profileLoading } = useUserProfile();
+
+  // Raw data tu Firestore (realtime)
+  const [checkInData, setCheckInData] = useState<Array<{ date: string; medications: any[]; timestamp: string }>>([]);
   const [loading, setLoading] = useState(true);
-  const [stats, setStats] = useState<MedicationStats | null>(null);
+
   const [searchTerm, setSearchTerm] = useState('');
   const [daysFilter, setDaysFilter] = useState<number>(30);
   const [expandedDate, setExpandedDate] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
 
+  const timelineRef = useRef<HTMLDivElement>(null);
+
+  // ===== REALTIME: onSnapshot =====
   useEffect(() => {
-    loadMedicationHistory();
-  }, [currentUser, daysFilter, profile]); // ✅ Thêm profile dependency
-
-  useEffect(() => {
-    filterRecords();
-  }, [records, searchTerm]);
-
-  const loadMedicationHistory = async () => {
     if (!currentUser) return;
 
-    try {
-      setLoading(true);
-      
-      // Tính ngày bắt đầu dựa trên filter
-      const startDate = new Date();
-      startDate.setDate(startDate.getDate() - daysFilter);
-      const startDateStr = startDate.toISOString().split('T')[0];
+    setLoading(true);
+    const checkInsRef = collection(db, 'users', currentUser.uid, 'dailyCheckIns');
+    const q = query(checkInsRef, orderBy('date', 'desc'), limit(daysFilter));
 
-      const checkInsRef = collection(db, 'users', currentUser.uid, 'dailyCheckIns');
-      const q = query(
-        checkInsRef,
-        orderBy('date', 'desc'),
-        limit(daysFilter)
-      );
-
-      const snapshot = await getDocs(q);
-      const medicationRecords: MedicationRecord[] = [];
-
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const data: Array<{ date: string; medications: any[]; timestamp: string }> = [];
       snapshot.forEach(doc => {
-        const data = doc.data();
-        if (data.medications && data.medications.length > 0) {
-          medicationRecords.push({
-            date: data.date,
-            medications: data.medications,
-            timestamp: data.timestamp,
-            hasManualMeds: false
+        const d = doc.data();
+        if (d.medications && d.medications.length > 0) {
+          // Dedup theo ten (giu phan tu dau tien)
+          const seen = new Set<string>();
+          const uniqueMeds = d.medications.filter((med: any) => {
+            const name = (typeof med === 'string' ? med : med.name || '').toLowerCase().trim();
+            if (seen.has(name)) return false;
+            seen.add(name);
+            return true;
           });
+          data.push({ date: d.date, medications: uniqueMeds, timestamp: d.timestamp });
         }
       });
-
-      // ✅ Merge với currentMedications từ profile
-      // CHỈ merge vào ĐÚNG NGÀY dateAdded (ngày thêm thuốc)
-      if (profile && profile.currentMedications && profile.currentMedications.length > 0) {
-        const manualMeds = profile.currentMedications;
-        
-        // Duyệt qua các record đã có từ survey
-        medicationRecords.forEach((record, index) => {
-          const existingMedNames = record.medications.map(m => getMedicationName(m));
-          
-          // Filter thuốc thủ công ĐÚNG ngày này
-          const applicableMeds = manualMeds.filter(med => {
-            // Nếu thuốc đã có trong survey record thì bỏ qua
-            if (existingMedNames.includes(med.name)) return false;
-            
-            // Kiểm tra dateAdded
-            if (!med.dateAdded) return false;
-            const medDate = new Date(med.dateAdded).toISOString().split('T')[0];
-            
-            // ✅ FIX: CHỈ thêm nếu record.date === dateAdded (ĐÚNG ngày)
-            // VD: thuốc thêm 14/2 → CHỈ hiện ở ngày 14/2, KHÔNG hiện ở 15/2, 16/2...
-            return record.date === medDate;
-          });
-
-          // Nếu có thuốc áp dụng, merge vào record
-          if (applicableMeds.length > 0) {
-            medicationRecords[index] = {
-              ...record,
-              medications: [
-                ...record.medications,
-                ...applicableMeds.map(med => ({
-                  name: med.name,
-                  time: med.time || 'Thêm thủ công'
-                }))
-              ],
-              hasManualMeds: true
-            };
-          }
-        });
-
-        // ✅ Tạo record mới cho các ngày KHÔNG có survey nhưng có thêm thuốc
-        const existingDates = new Set(medicationRecords.map(r => r.date));
-        
-        manualMeds.forEach(med => {
-          if (!med.dateAdded) return;
-          
-          const medDate = new Date(med.dateAdded).toISOString().split('T')[0];
-          
-          // Nếu ngày này chưa có record, tạo mới
-          if (!existingDates.has(medDate)) {
-            medicationRecords.push({
-              date: medDate,
-              medications: [{
-                name: med.name,
-                time: med.time || 'Thêm thủ công'
-              }],
-              timestamp: new Date(medDate).toISOString(),
-              hasManualMeds: true
-            });
-            existingDates.add(medDate); // Đánh dấu đã tạo
-          }
-        });
-
-        // Sắp xếp lại theo ngày giảm dần
-        medicationRecords.sort((a, b) => b.date.localeCompare(a.date));
-      }
-
-      setRecords(medicationRecords);
-      calculateStats(medicationRecords);
-    } catch (error) {
-      console.error('Error loading medication history:', error);
-    } finally {
+      setCheckInData(data);
       setLoading(false);
-    }
+    }, (error) => {
+      console.error('Realtime error:', error);
+      setLoading(false);
+    });
+
+    return () => unsubscribe();
+  }, [currentUser, daysFilter]);
+
+  // Reset visibleCount khi doi filter
+  useEffect(() => {
+    setVisibleCount(INITIAL_VISIBLE);
+  }, [daysFilter, searchTerm]);
+
+  // Deduplicate mang thuoc theo ten (giu phan tu dau tien)
+  const deduplicateMeds = (meds: Array<string | MedicationItem>): Array<string | MedicationItem> => {
+    const seen = new Set<string>();
+    return meds.filter(med => {
+      const name = getMedicationName(med).toLowerCase().trim();
+      if (seen.has(name)) return false;
+      seen.add(name);
+      return true;
+    });
   };
 
-  const filterRecords = () => {
-    if (!searchTerm.trim()) {
-      setFilteredRecords(records);
-      return;
-    }
+  // ===== 2 NGUON DOC LAP: dailyCheckIns + medicationHistory thu cong =====
+  const allRecords = useMemo((): MedicationRecord[] => {
+    // Doi ca profile va checkInData load xong moi tinh
+    if (!profile) return [];
 
-    const filtered = records.filter(record =>
-      record.medications.some(med => {
-        const medName = getMedicationName(med);
-        return medName.toLowerCase().includes(searchTerm.toLowerCase());
-      })
+    const cutoff = new Date();
+    cutoff.setDate(cutoff.getDate() - daysFilter);
+    const cutoffStr = cutoff.toISOString().split('T')[0];
+
+    const historySource = profile?.medicationHistory && profile.medicationHistory.length > 0
+      ? profile.medicationHistory
+      : (profile?.currentMedications || []).map(med => ({
+          drugId: med.drugId,
+          name: med.name,
+          time: med.time,
+          dateAdded: med.dateAdded,
+          dateRemoved: undefined as string | undefined,
+          status: 'active' as const
+        }));
+
+    const historyMap = new Map(
+      historySource.map(h => [h.name.toLowerCase().trim(), h])
     );
-    setFilteredRecords(filtered);
-  };
 
-  const calculateStats = (recordsList: MedicationRecord[]) => {
-    if (recordsList.length === 0) {
-      setStats(null);
-      return;
-    }
 
-    // Đếm số lần xuất hiện của mỗi thuốc
-    const medicationCount: Record<string, number> = {};
-    const uniqueMeds = new Set<string>();
 
-    recordsList.forEach(record => {
-      record.medications.forEach(med => {
-        const medName = getMedicationName(med);
-        uniqueMeds.add(medName);
-        medicationCount[medName] = (medicationCount[medName] || 0) + 1;
+    // ===== NGUON 1: dailyCheckIns — date = ngay checkin =====
+    const checkInMap = new Map<string, MedicationRecord>();
+    checkInData.forEach(d => {
+      if (d.date < cutoffStr) return;
+      const seen = new Set<string>();
+      const meds: MedicationItem[] = [];
+      d.medications.forEach((med: any) => {
+        const medName = (typeof med === 'string' ? med : med.name || '').trim();
+        const key = medName.toLowerCase();
+        if (seen.has(key)) return;
+        seen.add(key);
+        const histEntry = historyMap.get(key);
+        meds.push({
+          name: medName,
+          time: histEntry?.time || (typeof med === 'object' ? med.time : '') || '',
+          status: histEntry?.status || 'active',
+          dateAdded: histEntry?.dateAdded || d.date, // ngay dau tien them thuoc (tu history), fallback ngay checkin
+          dateRemoved: histEntry?.dateRemoved
+        });
+      });
+      if (meds.length > 0) {
+        checkInMap.set(d.date, {
+          date: d.date,
+          medications: meds,
+          timestamp: d.timestamp,
+          hasManualMeds: false
+        });
+      }
+    });
+
+    // ===== NGUON 2: medicationHistory — them thuoc con thieu vao tung record checkin =====
+    // Voi moi record checkin, kiem tra xem co thuoc nao trong history ma chua co → them vao
+    // Neu thuoc chua tung co trong bat ky checkin nao → tao record rieng theo dateAdded
+
+    // Set ten thuoc tung xuat hien trong checkin cua tung ngay
+    const checkInNamesByDate = new Map<string, Set<string>>();
+    checkInData.forEach(d => {
+      const names = new Set<string>();
+      d.medications.forEach((m: any) => {
+        names.add((typeof m === 'string' ? m : m.name || '').toLowerCase().trim());
+      });
+      checkInNamesByDate.set(d.date, names);
+    });
+
+    // Them thuoc con thieu vao tung record checkIn
+    checkInMap.forEach((record, date) => {
+      const namesInRecord = new Set(record.medications.map(m => getMedicationName(m).toLowerCase().trim()));
+      historySource.forEach(med => {
+        const key = med.name.toLowerCase().trim();
+        if (namesInRecord.has(key)) return; // Da co roi
+        // Chi them neu thuoc nay da duoc dung truoc hoac dung ngay do
+        // (dateAdded <= ngay checkin)
+        if (!med.dateAdded) return;
+        const medAddedDate = new Date(med.dateAdded).toISOString().split('T')[0];
+        if (medAddedDate > date) return; // Chua them thuoc vao ngay checkin nay
+        record.medications.push({
+          name: med.name,
+          time: med.time || '',
+          status: med.status || 'active',
+          dateAdded: med.dateAdded,
+          dateRemoved: med.dateRemoved
+        });
+        namesInRecord.add(key);
+        record.hasManualMeds = true;
       });
     });
 
-    // Tìm thuốc được sử dụng nhiều nhất
-    let mostUsed: { name: string; count: number } | null = null;
-    Object.entries(medicationCount).forEach(([name, count]) => {
-      if (!mostUsed || count > mostUsed.count) {
-        mostUsed = { name, count };
+    // Tao record rieng cho thuoc chi co trong history (khong co trong checkin nao)
+    const allCheckInNames = new Set<string>();
+    checkInData.forEach(d => {
+      d.medications.forEach((m: any) => {
+        allCheckInNames.add((typeof m === 'string' ? m : m.name || '').toLowerCase().trim());
+      });
+    });
+
+    const manualMap = new Map<string, MedicationRecord>();
+    historySource.forEach(med => {
+      if (!med.dateAdded) return;
+      if (allCheckInNames.has(med.name.toLowerCase().trim())) return; // Da co trong checkin
+      const date = new Date(med.dateAdded).toISOString().split('T')[0];
+      if (date < cutoffStr) return;
+      if (!manualMap.has(date)) {
+        manualMap.set(date, { date, medications: [], timestamp: med.dateAdded, hasManualMeds: true });
+      }
+      const record = manualMap.get(date)!;
+      const alreadyIn = record.medications.some(
+        m => getMedicationName(m).toLowerCase().trim() === med.name.toLowerCase().trim()
+      );
+      if (!alreadyIn) {
+        record.medications.push({
+          name: med.name,
+          time: med.time || '',
+          status: med.status || 'active',
+          dateAdded: med.dateAdded,
+          dateRemoved: med.dateRemoved
+        });
       }
     });
 
-    // Tính số thuốc trung bình mỗi ngày
-    const totalMeds = recordsList.reduce((sum, r) => sum + r.medications.length, 0);
-    const avgMedsPerDay = totalMeds / recordsList.length;
+    // Gop manualMap vao dateMap
+    const dateMap = new Map<string, MedicationRecord>([...checkInMap]);
+    manualMap.forEach((record, date) => {
+      if (dateMap.has(date)) {
+        const existing = dateMap.get(date)!;
+        record.medications.forEach(med => {
+          const alreadyIn = existing.medications.some(
+            m => getMedicationName(m).toLowerCase().trim() === getMedicationName(med).toLowerCase().trim()
+          );
+          if (!alreadyIn) {
+            existing.medications.push(med);
+            existing.hasManualMeds = true;
+          }
+        });
+      } else {
+        dateMap.set(date, record);
+      }
+    });
 
-    setStats({
-      totalDays: recordsList.length,
+    const medicationRecords = Array.from(dateMap.values()).filter(r => r.medications.length > 0);
+    medicationRecords.sort((a, b) => b.date.localeCompare(a.date));
+
+    return medicationRecords;
+  }, [checkInData, profile, daysFilter]);
+
+  // ===== FILTER theo search =====
+  const filteredRecords = useMemo(() => {
+    if (!searchTerm.trim()) return allRecords;
+    return allRecords.filter(record =>
+      record.medications.some(med =>
+        getMedicationName(med).toLowerCase().includes(searchTerm.toLowerCase())
+      )
+    );
+  }, [allRecords, searchTerm]);
+
+  // Phan chia: hien thi va an
+  const visibleRecords = filteredRecords.slice(0, visibleCount);
+  const hasMore = filteredRecords.length > visibleCount;
+  const hiddenCount = filteredRecords.length - visibleCount;
+
+  // ===== STATS =====
+  const stats = useMemo((): MedicationStats | null => {
+    if (allRecords.length === 0) return null;
+    const medicationCount: Record<string, number> = {};
+    const uniqueMeds = new Set<string>();
+    allRecords.forEach(record => {
+      record.medications.forEach(med => {
+        const name = getMedicationName(med);
+        uniqueMeds.add(name);
+        medicationCount[name] = (medicationCount[name] || 0) + 1;
+      });
+    });
+    let mostUsed: { name: string; count: number } | null = null;
+    Object.entries(medicationCount).forEach(([name, count]) => {
+      if (!mostUsed || count > mostUsed.count) mostUsed = { name, count };
+    });
+    const totalMeds = allRecords.reduce((sum, r) => sum + r.medications.length, 0);
+    return {
+      totalDays: allRecords.length,
       uniqueMedications: Array.from(uniqueMeds),
       mostUsedMedication: mostUsed,
-      averageMedsPerDay: Number(avgMedsPerDay.toFixed(1))
-    });
-  };
+      averageMedsPerDay: Number((totalMeds / allRecords.length).toFixed(1))
+    };
+  }, [allRecords]);
 
   const formatDate = (dateStr: string): string => {
-    const date = new Date(dateStr);
-    const today = new Date();
-    const yesterday = new Date(today);
-    yesterday.setDate(yesterday.getDate() - 1);
-
-    const dateOnly = dateStr.split('T')[0];
-    const todayStr = today.toISOString().split('T')[0];
-    const yesterdayStr = yesterday.toISOString().split('T')[0];
-
-    if (dateOnly === todayStr) return 'Hôm nay';
-    if (dateOnly === yesterdayStr) return 'Hôm qua';
-
-    return date.toLocaleDateString('vi-VN', {
-      weekday: 'short',
-      year: 'numeric',
-      month: 'short',
-      day: 'numeric'
+    const today = new Date().toISOString().split('T')[0];
+    const yesterday = new Date(Date.now() - 86400000).toISOString().split('T')[0];
+    if (dateStr === today) return 'Hôm nay';
+    if (dateStr === yesterday) return 'Hôm qua';
+    return new Date(dateStr).toLocaleDateString('vi-VN', {
+      weekday: 'short', year: 'numeric', month: 'short', day: 'numeric'
     });
   };
 
-  const getRelativeTime = (timestamp: string): string => {
-    const date = new Date(timestamp);
-    return date.toLocaleTimeString('vi-VN', {
-      hour: '2-digit',
-      minute: '2-digit'
-    });
-  };
+  const getRelativeTime = (timestamp: string): string =>
+    new Date(timestamp).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
 
-  const toggleExpand = (date: string) => {
+  const toggleExpand = (date: string) =>
     setExpandedDate(expandedDate === date ? null : date);
+
+  const handleShowMore = () => {
+    setVisibleCount(prev => prev + 7);
+    // Scroll xuong sau khi hien them
+    setTimeout(() => {
+      timelineRef.current?.scrollIntoView({ behavior: 'smooth', block: 'end' });
+    }, 100);
   };
 
-  if (loading) {
+  if (loading || profileLoading) {
     return (
       <div className="flex items-center justify-center py-12">
         <div className="text-center">
-          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
+          <div className="w-12 h-12 border-4 border-blue-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
           <p className="text-slate-600">Đang tải lịch sử...</p>
         </div>
       </div>
@@ -289,9 +358,13 @@ export function MedicationHistorySection() {
               <p className="text-sm text-slate-500">Theo dõi thuốc đã sử dụng qua thời gian</p>
             </div>
           </div>
+          {/* Realtime indicator */}
+          <div className="flex items-center gap-1.5 px-3 py-1 bg-green-50 border border-green-200 rounded-full">
+            <span className="w-2 h-2 bg-green-500 rounded-full animate-pulse" />
+            <span className="text-xs text-green-700 font-medium">Trực tiếp</span>
+          </div>
         </div>
 
-        {/* Stats Cards */}
         {stats && (
           <div className="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
             <div className="bg-gradient-to-br from-blue-50 to-cyan-50 border border-blue-200 rounded-xl p-4">
@@ -302,7 +375,6 @@ export function MedicationHistorySection() {
               <p className="text-2xl font-bold text-blue-600">{stats.totalDays}</p>
               <p className="text-xs text-blue-700 mt-1">Ngày có dùng thuốc</p>
             </div>
-
             <div className="bg-gradient-to-br from-purple-50 to-pink-50 border border-purple-200 rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <Pill className="w-4 h-4 text-purple-600" />
@@ -311,7 +383,6 @@ export function MedicationHistorySection() {
               <p className="text-2xl font-bold text-purple-600">{stats.uniqueMedications.length}</p>
               <p className="text-xs text-purple-700 mt-1">Thuốc khác nhau</p>
             </div>
-
             <div className="bg-gradient-to-br from-green-50 to-emerald-50 border border-green-200 rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <TrendingUp className="w-4 h-4 text-green-600" />
@@ -320,7 +391,6 @@ export function MedicationHistorySection() {
               <p className="text-2xl font-bold text-green-600">{stats.averageMedsPerDay}</p>
               <p className="text-xs text-green-700 mt-1">Thuốc/ngày</p>
             </div>
-
             <div className="bg-gradient-to-br from-amber-50 to-orange-50 border border-amber-200 rounded-xl p-4">
               <div className="flex items-center gap-2 mb-2">
                 <CheckCircle2 className="w-4 h-4 text-amber-600" />
@@ -335,8 +405,6 @@ export function MedicationHistorySection() {
             </div>
           </div>
         )}
-
-        
       </div>
 
       {/* Timeline */}
@@ -347,7 +415,7 @@ export function MedicationHistorySection() {
         </h3>
 
         {/* Filters */}
-        <div className="flex flex-col sm:flex-row gap-3">
+        <div className="flex flex-col sm:flex-row gap-3 mb-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
             <input
@@ -358,7 +426,6 @@ export function MedicationHistorySection() {
               className="w-full pl-10 pr-4 py-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
             />
           </div>
-
           <div className="flex items-center gap-2">
             <Filter className="w-5 h-5 text-slate-400 flex-shrink-0" />
             <select
@@ -375,8 +442,6 @@ export function MedicationHistorySection() {
           </div>
         </div>
 
-        <br></br>
-
         {filteredRecords.length === 0 ? (
           <div className="text-center py-12">
             <div className="w-16 h-16 bg-slate-100 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -386,182 +451,185 @@ export function MedicationHistorySection() {
               {searchTerm ? 'Không tìm thấy kết quả' : 'Chưa có lịch sử sử dụng thuốc'}
             </p>
             <p className="text-sm text-slate-500">
-              {searchTerm 
+              {searchTerm
                 ? 'Thử tìm kiếm với từ khóa khác'
                 : 'Hãy hoàn thành khảo sát hàng ngày hoặc thêm thuốc vào hồ sơ'
               }
             </p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {filteredRecords.map((record, index) => {
-              const isExpanded = expandedDate === record.date;
-              const isToday = record.date === new Date().toISOString().split('T')[0];
+          <div ref={timelineRef}>
+            <div className="space-y-4">
+              {visibleRecords.map((record, index) => {
+                const isExpanded = expandedDate === record.date;
+                const isToday = record.date === new Date().toISOString().split('T')[0];
 
-              return (
-                <div
-                  key={record.date}
-                  className={`border rounded-xl overflow-hidden transition-all ${
-                    isToday 
-                      ? 'border-blue-300 bg-blue-50' 
-                      : 'border-slate-200 bg-slate-50'
-                  }`}
-                >
-                  {/* Timeline Node & Header */}
-                  <button
-                    onClick={() => toggleExpand(record.date)}
-                    className="w-full p-4 hover:bg-opacity-80 transition-colors"
+                return (
+                  <div
+                    key={record.date}
+                    className={`border rounded-xl overflow-hidden transition-all ${
+                      isToday ? 'border-blue-300 bg-blue-50' : 'border-slate-200 bg-slate-50'
+                    }`}
                   >
-                    <div className="flex items-start gap-4">
-                      {/* Timeline Dot */}
-                      <div className="relative flex-shrink-0 pt-1">
-                        <div className={`w-4 h-4 rounded-full border-4 ${
-                          isToday
-                            ? 'bg-blue-500 border-blue-200'
-                            : 'bg-slate-400 border-slate-200'
-                        }`} />
-                        {index < filteredRecords.length - 1 && (
-                          <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-slate-200" />
-                        )}
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-2 mb-2">
-                          <div className="flex items-center gap-2">
-                            <p className={`font-semibold ${
-                              isToday ? 'text-blue-900' : 'text-slate-900'
-                            }`}>
-                              {formatDate(record.date)}
-                            </p>
-                            {isToday && (
-                              <p className="px-2 py-0.5 bg-blue-500 text-white text-xs font-bold rounded-full">
-                                MỚI
-                              </p>
-                            )}
-                            {record.hasManualMeds && (
-                              <p className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded-full flex items-center gap-1">
-                                <Star className="w-3 h-3" />
-                                Có thuốc được thêm thủ công
-                              </p>
-                            )}
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`text-sm ${
-                              isToday ? 'text-blue-700' : 'text-slate-500'
-                            }`}>
-                              {record.medications.length} thuốc
-                            </span>
-                            {isExpanded ? (
-                              <ChevronUp className="w-5 h-5 text-slate-400" />
-                            ) : (
-                              <ChevronDown className="w-5 h-5 text-slate-400" />
-                            )}
-                          </div>
+                    <button
+                      onClick={() => toggleExpand(record.date)}
+                      className="w-full p-4 hover:bg-opacity-80 transition-colors"
+                    >
+                      <div className="flex items-start gap-4">
+                        <div className="relative flex-shrink-0 pt-1">
+                          <div className={`w-4 h-4 rounded-full border-4 ${
+                            isToday ? 'bg-blue-500 border-blue-200' : 'bg-slate-400 border-slate-200'
+                          }`} />
+                          {index < visibleRecords.length - 1 && (
+                            <div className="absolute top-6 left-1/2 -translate-x-1/2 w-0.5 h-12 bg-slate-200" />
+                          )}
                         </div>
 
-                        {/* Preview (collapsed) */}
-                        {!isExpanded && (
-                          <div className="flex flex-wrap gap-2">
-                            {record.medications.slice(0, 3).map((med, idx) => {
-                              const medName = getMedicationName(med);
-                              
-                              return (
+                        <div className="flex-1 min-w-0">
+                          <div className="flex items-center justify-between gap-2 mb-2">
+                            <div className="flex items-center gap-2 flex-wrap">
+                              <p className={`font-semibold ${isToday ? 'text-blue-900' : 'text-slate-900'}`}>
+                                {formatDate(record.date)}
+                              </p>
+                              {isToday && (
+                                <span className="px-2 py-0.5 bg-blue-500 text-white text-xs font-bold rounded-full mb-4">
+                                  MỚI
+                                </span>
+                              )}
+                              {record.hasManualMeds && (
+                                <span className="px-2 py-0.5 bg-purple-100 text-purple-700 text-xs font-medium rounded-full flex items-center gap-1 mb-4">
+                                  <Star className="w-3 h-3" />
+                                  Có thuốc được thêm thủ công
+                                </span>
+                              )}
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <span className={`text-sm ${isToday ? 'text-blue-700' : 'text-slate-500'}`}>
+                                {record.medications.length} thuốc
+                              </span>
+                              {isExpanded
+                                ? <ChevronUp className="w-5 h-5 text-slate-400" />
+                                : <ChevronDown className="w-5 h-5 text-slate-400" />
+                              }
+                            </div>
+                          </div>
+
+                          {!isExpanded && (
+                            <div className="flex flex-wrap gap-2">
+                              {record.medications.slice(0, 3).map((med, idx) => (
                                 <span
                                   key={idx}
                                   className={`px-3 py-1 rounded-lg text-sm font-medium ${
-                                    isToday
-                                      ? 'bg-blue-100 text-blue-700'
-                                      : 'bg-slate-100 text-slate-700'
+                                    isToday ? 'bg-blue-100 text-blue-700' : 'bg-slate-100 text-slate-700'
                                   }`}
                                 >
-                                  {medName}
+                                  {getMedicationName(med)}
                                 </span>
-                              );
-                            })}
-                            {record.medications.length > 3 && (
-                              <span className="px-3 py-1 bg-slate-200 text-slate-600 rounded-lg text-sm font-medium">
-                                +{record.medications.length - 3} thuốc khác
-                              </span>
-                            )}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </button>
-
-                  {/* Expanded Details */}
-                  {isExpanded && (
-                    <div className="px-4 pb-4">
-                      <div className="pl-8 pt-4">
-                        <div className="flex items-center gap-2 mb-3">
-                          <Clock className="w-4 h-4 text-slate-500" />
-                          <span className="text-sm text-slate-600">
-                            Ghi nhận lúc {getRelativeTime(record.timestamp)}
-                          </span>
+                              ))}
+                              {record.medications.length > 3 && (
+                                <span className="px-3 py-1 bg-slate-200 text-slate-600 rounded-lg text-sm font-medium">
+                                  +{record.medications.length - 3} thuốc khác
+                                </span>
+                              )}
+                            </div>
+                          )}
                         </div>
+                      </div>
+                    </button>
 
-                        <div className="space-y-2">
-                          <p className="text-sm font-medium text-slate-700 mb-2">
-                            Danh sách thuốc đã sử dụng:
-                          </p>
-                          {record.medications.map((med, idx) => {
-                            const medName = getMedicationName(med);
-                            const medTime = getMedicationTime(med);
-                            const isManual = medTime === 'Thêm thủ công';
-
-                            return (
-                              <div
-                                key={idx}
-                                className={`flex items-center gap-3 p-3 border rounded-lg ${
-                                  isManual
-                                    ? 'bg-purple-50 border-purple-200'
+                    {isExpanded && (
+                      <div className="px-4 pb-4">
+                        <div className="pl-8">
+                          <div className="space-y-2">
+                            <p className="text-sm font-medium text-slate-700 mb-2">
+                              Danh sách thuốc đã sử dụng:
+                            </p>
+                            {record.medications.map((med, idx) => {
+                              const medName = getMedicationName(med);
+                              const medTime = getMedicationTime(med);
+                              const medStatus = getMedicationStatus(med);
+                              const isManual = medTime === 'Thêm thủ công';
+                              const isStopped = medStatus === 'stopped';
+                              return (
+                                <div
+                                  key={idx}
+                                  className={`flex items-center gap-3 p-3 border rounded-lg ${
+                                    isStopped ? 'bg-slate-50 border-slate-200 opacity-70'
+                                    : isManual ? 'bg-purple-50 border-purple-200'
                                     : 'bg-white border-slate-200'
-                                }`}
-                              >
-                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                                  isManual ? 'bg-purple-100' : 'bg-blue-100'
-                                }`}>
-                                  <Pill className={`w-4 h-4 ${isManual ? 'text-purple-600' : 'text-blue-600'}`} />
-                                </div>
-                                <div className="flex-1">
-                                  <p className="font-medium text-slate-900">{medName}</p>
-                                  <div className="flex items-center gap-2 mt-1">
-                                    {medTime && (
-                                      <>
-                                        {isManual ? (
-                                          <Star className="w-3 h-3 text-purple-500" />
-                                        ) : (
-                                          <Clock className="w-3 h-3 text-slate-500" />
-                                        )}
-                                        <span className={`text-xs ${
-                                          isManual ? 'text-purple-600 font-medium' : 'text-slate-500'
-                                        }`}>
-                                          {medTime}
-                                        </span>
-                                      </>
-                                    )}
-                                    {!medTime && (
-                                      <span className="text-xs text-slate-500">
-                                        Thuốc số {idx + 1} trong ngày
-                                      </span>
-                                    )}
+                                  }`}
+                                >
+                                  <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                    isStopped ? 'bg-slate-100' : isManual ? 'bg-purple-100' : 'bg-blue-100'
+                                  }`}>
+                                    <Pill className={`w-4 h-4 ${isStopped ? 'text-slate-400' : isManual ? 'text-purple-600' : 'text-blue-600'}`} />
+                                  </div>
+                                  <div className="flex-1">
+                                    <div className="flex items-center gap-2 flex-wrap">
+                                      <p className={`font-medium ${isStopped ? 'text-slate-400 line-through' : 'text-slate-900'}`}>{medName}</p>
+                                      {isStopped ? (
+                                        <span className="px-1.5 py-0.5 bg-red-100 text-red-600 rounded text-xs font-medium">Đã ngừng</span>
+                                      ) : (
+                                        <span className="px-1.5 py-0.5 bg-green-100 text-green-700 rounded text-xs font-medium">Đang dùng</span>
+                                      )}
+                                    </div>
+                                    <div className="flex flex-col gap-0.5 mt-1.5">
+                                      {medTime && medTime !== 'Thêm thủ công' && (
+                                        <div className="flex items-center gap-1.5">
+                                          <Clock className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                                          <span className="text-xs text-slate-500">Thời gian: <span className="font-medium text-slate-700">{medTime}</span></span>
+                                        </div>
+                                      )}
+                                      {getMedDateAdded(med) && (
+                                        <div className="flex items-center gap-1.5">
+                                          <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
+                                          <span className="text-xs text-slate-500">Ngày thêm: <span className="font-medium text-blue-600">{fmtDate(getMedDateAdded(med)!)}</span></span>
+                                        </div>
+                                      )}
+                                      {isStopped && getMedDateRemoved(med) && (
+                                        <div className="flex items-center gap-1.5">
+                                          <Calendar className="w-3 h-3 text-red-400 flex-shrink-0" />
+                                          <span className="text-xs text-slate-500">Ngày ngưng: <span className="font-medium text-red-500">{fmtDate(getMedDateRemoved(med)!)}</span></span>
+                                        </div>
+                                      )}
+                                    </div>
                                   </div>
                                 </div>
-                              </div>
-                            );
-                          })}
+                              );
+                            })}
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-              );
-            })}
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Show more button */}
+            {hasMore && (
+              <div className="mt-4 text-center">
+                <p
+                  onClick={handleShowMore}
+                  className="inline-flex items-center gap-2 px-5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-xl text-sm font-medium transition-colors"
+                >
+                  <ChevronDown className="w-4 h-4" />
+                  Xem thêm
+                </p>
+              </div>
+            )}
+
+            {/* Summary khi da hien thi het */}
+            {!hasMore && filteredRecords.length > INITIAL_VISIBLE && (
+              <div className="mt-4 text-center">
+                <p className="text-xs text-slate-400">
+                  Đã hiển thị tất cả {filteredRecords.length} ngày
+                </p>
+              </div>
+            )}
           </div>
         )}
       </div>
-
     </div>
   );
 }

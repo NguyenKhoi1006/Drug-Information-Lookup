@@ -3,7 +3,6 @@
 import { useState } from 'react';
 import { useHealthWarnings } from '../hooks/usehealthwarnings';
 import { getWarningColor } from '../utils/Healthscoreutils';
-import type { HealthWarning } from '../utils/Healthscoreutils';
 import { AlertTriangle, TrendingUp, TrendingDown, Minus, ChevronDown, ChevronUp, Activity, Moon, Zap, Heart } from 'lucide-react';
 
 export function HealthWarningsSection() {
