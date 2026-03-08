@@ -6,7 +6,7 @@ import { useState, useEffect, useRef, useMemo } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../config/firebase';
-import { useUserProfile } from '../hooks/Useuserprofile';
+import { useUserProfile } from '../hooks/useUserProfile';
 import { 
   Pill, Calendar, Clock, TrendingUp, Filter, Search,
   ChevronDown, ChevronUp, CheckCircle2, Info, Star

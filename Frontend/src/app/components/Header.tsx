@@ -3,7 +3,7 @@ import { useNavigate, useLocation } from "react-router-dom";
 import { useAuth } from "../../contexts/AuthContext";
 import { ROUTES } from "../router/routes";
 import { useHealthWarnings } from "../hooks/usehealthwarnings";
-import { getWarningColor } from "../utils/Healthscoreutils";
+import { getWarningColor } from "../utils/healthscoreutils";
 import { Mail, Settings2, UserPen, MessageCircleQuestion, LogOut, X, Bell, AlertTriangle, CheckCircle } from "lucide-react";
 
 interface HeaderProps {

@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import { useUserProfile } from './Useuserprofile';
+import { useUserProfile } from './useUserProfile';
 import type { Drug } from './useRealtimeDrugs';
 
 // Types

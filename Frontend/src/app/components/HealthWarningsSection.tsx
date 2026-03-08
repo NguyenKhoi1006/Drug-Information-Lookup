@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useHealthWarnings } from '../hooks/usehealthwarnings';
-import { getWarningColor } from '../utils/Healthscoreutils';
+import { getWarningColor } from '../utils/healthscoreutils';
 import { AlertTriangle, TrendingUp, TrendingDown, Minus, ChevronDown, ChevronUp, Activity, Moon, Zap, Heart } from 'lucide-react';
 
 export function HealthWarningsSection() {
@@ -207,7 +207,7 @@ export function HealthWarningsSection() {
 
                         <h4 className={`font-semibold ${colors.text} mb-2`}>Khuyến nghị:</h4>
                         <ul className="space-y-2">
-                          {warning.recommendations.map((rec, idx) => (
+                          {warning.recommendations.map((rec: string, idx: number) => (
                             <li key={idx} className={`flex items-start gap-2 text-sm ${colors.text} opacity-90`}>
                               <span className="flex-shrink-0 mt-0.5">•</span>
                               <span>{rec}</span>

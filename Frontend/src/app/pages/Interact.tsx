@@ -1,7 +1,7 @@
 import { useState, useMemo, useEffect, useRef } from 'react';
 import { Search, X, AlertCircle, CheckCircle, AlertTriangle, Activity, Shield, User, Heart, TrendingDown } from 'lucide-react';
 import { useRealtimeDrugs, Drug, OrganRisk } from '../hooks/useRealtimeDrugs';
-import { useUserProfile } from '../hooks/Useuserprofile';
+import { useUserProfile } from '../hooks/useUserProfile';
 import { useDrugAnalysis } from '../hooks/useDrugAnalysis';
 
 interface OrganEffect {

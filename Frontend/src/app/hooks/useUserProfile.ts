@@ -1,7 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'https://pkmedlab.nguyendinhkhoi.id.vn/api';
+const API_BASE_URL = 'https://pkmedlab.nguyendinhkhoi.id.vn/api';
 
 const API_ENDPOINTS = {
   USER_PROFILE: (userId: string) => `/users/${userId}/profile`,

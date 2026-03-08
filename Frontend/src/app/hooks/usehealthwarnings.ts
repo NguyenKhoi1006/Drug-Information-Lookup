@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useCallback } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
-import type { HealthScore, HealthWarning } from '../utils/Healthscoreutils';
+import type { HealthScore, HealthWarning } from '../utils/healthscoreutils';
 
 const API_URL = 'https://pkmedlab.nguyendinhkhoi.id.vn';
 

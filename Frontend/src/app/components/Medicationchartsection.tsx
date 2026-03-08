@@ -7,7 +7,7 @@ import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../config/firebase';
-import { useUserProfile } from '../hooks/Useuserprofile';
+import { useUserProfile } from '../hooks/useUserProfile';
 import { 
   BarChart3, 
   PieChart as PieChartIcon,
