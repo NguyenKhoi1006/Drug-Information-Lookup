@@ -1,5 +1,6 @@
 import React from 'react';
 import type { Drug } from '../hooks/useRealtimeDrugs';
+import { useUserProfile } from '../hooks/useUserProfile';
 import { 
   ArrowRight,
   Shield, 
@@ -9,7 +10,9 @@ import {
   AlertTriangle,
   CheckCircle,
   AlertOctagon,
-  Sparkles
+  Sparkles,
+  Calendar,
+  Clock
 } from 'lucide-react';
 
 interface DrugCardProps {
@@ -17,7 +20,12 @@ interface DrugCardProps {
   onClick: () => void;
 }
 
+const fmtDate = (iso: string): string =>
+  new Date(iso).toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit', year: 'numeric' });
+
 export function DrugCard({ drug, onClick }: DrugCardProps) {
+  const { profile } = useUserProfile();
+
   const safetyConfig = {
     safe: {
       bg: 'bg-emerald-100',
@@ -48,6 +56,22 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
   const safetyLevel = (drug.safetyLevel || 'safe') as keyof typeof safetyConfig;
   const safety = safetyConfig[safetyLevel];
   const SafetyIcon = safety.icon;
+
+  // -- Lấy thông tin lịch sử dùng thuốc của user cho drug này --------------
+  // Có thể có nhiều entry nếu dùng đi dùng lại nhiều lần
+  const historyEntries = (profile?.medicationHistory || []).filter(
+    entry => entry.drugId === drug.id || entry.name?.toLowerCase() === drug.name?.toLowerCase()
+  );
+
+  // Entry đang active (nếu có)
+  const activeEntry = historyEntries.find(e => e.status === 'active');
+  // Entry stopped gần nhất (nếu không có active)
+  const latestEntry = activeEntry ?? historyEntries.sort(
+    (a, b) => new Date(b.dateAdded).getTime() - new Date(a.dateAdded).getTime()
+  )[0];
+
+  const hasHistory = !!latestEntry;
+  const isStopped = hasHistory && latestEntry.status === 'stopped';
 
   return (
     <div
@@ -113,7 +137,8 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
                   ? drug.contraindications.map(c => c.condition).join(", ")
                   : typeof drug.contraindications === "string"
                     ? drug.contraindications
-                    : "N/A"}</p>
+                    : "N/A"}
+              </p>
             </div>
           </div>
         </div>
@@ -126,6 +151,54 @@ export function DrugCard({ drug, onClick }: DrugCardProps) {
               <p className="text-xs text-slate-600 font-semibold uppercase tracking-tight">Cảnh báo</p>
               <p className={`text-xs font-medium line-clamp-2 ${safety.text}`}>{drug.warning}</p>
             </div>
+          </div>
+        )}
+
+        {/* -- Lịch sử dùng thuốc của user (chỉ hiển thị nếu có) ---------- */}
+        {hasHistory && (
+          <div className={`flex flex-col gap-1 p-2.5 rounded-lg border mb-3 ${
+            isStopped
+              ? 'bg-slate-50 border-slate-200'
+              : 'bg-green-50 border-green-200'
+          }`}>
+            {/* Status badge */}
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <Pill className={`w-3.5 h-3.5 ${isStopped ? 'text-slate-400' : 'text-green-600'}`} />
+              <span className={`text-xs font-semibold ${isStopped ? 'text-slate-500' : 'text-green-700'}`}>
+                {isStopped ? 'Đã ngừng sử dụng' : 'Đang sử dụng'}
+              </span>
+            </div>
+
+            {/* Ngày thêm */}
+            <div className="flex items-center gap-1.5">
+              <Calendar className="w-3 h-3 text-blue-400 flex-shrink-0" />
+              <span className="text-xs text-slate-500">
+                Ngày thêm:{' '}
+                <span className="font-medium text-blue-600">{fmtDate(latestEntry.dateAdded)}</span>
+              </span>
+            </div>
+
+            {/* Ngày ngưng -- chỉ hiển thị nếu có */}
+            {isStopped && latestEntry.dateRemoved && (
+              <div className="flex items-center gap-1.5">
+                <Calendar className="w-3 h-3 text-red-400 flex-shrink-0" />
+                <span className="text-xs text-slate-500">
+                  Ngày ngưng:{' '}
+                  <span className="font-medium text-red-500">{fmtDate(latestEntry.dateRemoved)}</span>
+                </span>
+              </div>
+            )}
+
+            {/* Thời gian uống -- chỉ hiển thị nếu có */}
+            {latestEntry.time && (
+              <div className="flex items-center gap-1.5">
+                <Clock className="w-3 h-3 text-slate-400 flex-shrink-0" />
+                <span className="text-xs text-slate-500">
+                  Uống lúc:{' '}
+                  <span className="font-medium text-slate-700">{latestEntry.time}</span>
+                </span>
+              </div>
+            )}
           </div>
         )}
 

@@ -1,5 +1,7 @@
 import { useState, useEffect } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
+import { doc, onSnapshot } from 'firebase/firestore';
+import { db } from '../../config/firebase';
 
 const API_BASE_URL = 'https://pkmedlab.nguyendinhkhoi.id.vn/api';
 
@@ -19,13 +21,14 @@ function buildApiUrl(endpoint: string): string {
   return `${API_BASE_URL}${endpoint}`;
 }
 
-// ✅ Type cho lịch sử thuốc (append-only, không bao giờ xóa)
+// Type cho lich su thuoc (append-only, khong bao gio xoa)
 export interface MedicationHistoryEntry {
+  id: string;           // uuid, tu generate phia server
   drugId: string;
   name: string;
   time: string;
   dateAdded: string;
-  dateRemoved?: string;
+  dateRemoved?: string | null;
   status: 'active' | 'stopped';
 }
 
@@ -51,7 +54,6 @@ export interface UserProfile {
     time: string;
     dateAdded: string;
   }>;
-  // ✅ THÊM: Lịch sử thuốc - chỉ append, không xóa
   medicationHistory: MedicationHistoryEntry[];
   allergies: string[];
   notifications: {
@@ -84,7 +86,7 @@ export function useUserProfile() {
     try {
       setLoading(true);
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_PROFILE(currentUser.uid)), {
         headers: {
           'Authorization': `Bearer ${token}`,
@@ -108,16 +110,72 @@ export function useUserProfile() {
     }
   };
 
+  // onSnapshot: lang nghe thay doi Firestore truc tiep, cap nhat ngay lap tuc
+  // fetchProfile: van giu de dung sau cac mutation (add/remove/update)
   useEffect(() => {
-    fetchProfile();
+    if (!currentUser) {
+      setProfile(null);
+      setLoading(false);
+      return;
+    }
+
+    setLoading(true);
+
+    const userDocRef = doc(db, 'users', currentUser.uid);
+
+    const unsubscribe = onSnapshot(
+      userDocRef,
+      (snapshot) => {
+        if (snapshot.exists()) {
+          const data = snapshot.data();
+          setProfile({
+            uid: currentUser.uid,
+            displayName: data.displayName || '',
+            email: data.email || currentUser.email || '',
+            phone: data.phone || '',
+            location: data.location || '',
+            bio: data.bio || '',
+            dateOfBirth: data.dateOfBirth || '',
+            gender: data.gender || '',
+            bloodType: data.bloodType || '',
+            height: data.height || '',
+            weight: data.weight || '',
+            healthConditions: data.healthConditions || [],
+            currentMedications: data.currentMedications || [],
+            medicationHistory: data.medicationHistory || [],
+            allergies: data.allergies || [],
+            notifications: data.notifications || {
+              medicationReminders: true,
+              drugInteractionAlerts: true,
+              healthTips: true,
+              newsletter: false,
+            },
+            createdAt: data.createdAt,
+            updatedAt: data.updatedAt,
+          });
+        } else {
+          // Doc chua ton tai, tao moi qua API
+          fetchProfile();
+        }
+        setError(null);
+        setLoading(false);
+      },
+      (err) => {
+        console.error('onSnapshot error:', err);
+        setError(err.message);
+        setLoading(false);
+      }
+    );
+
+    return () => unsubscribe();
   }, [currentUser]);
 
   const updateProfile = async (updates: Partial<UserProfile>) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_PROFILE(currentUser.uid)), {
         method: 'PUT',
         headers: {
@@ -129,10 +187,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error updating profile:', err);
@@ -140,19 +194,19 @@ export function useUserProfile() {
     }
   };
 
-  const addMedication = async (medication: { 
-    drugId: string; 
-    name: string; 
+  const addMedication = async (medication: {
+    drugId: string;
+    name: string;
     frequency?: string;
     startDate?: string;
     time: string;
     notes?: string;
   }) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_MEDICATIONS(currentUser.uid)), {
         method: 'POST',
         headers: {
@@ -164,10 +218,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error adding medication:', err);
@@ -176,11 +226,11 @@ export function useUserProfile() {
   };
 
   const removeMedication = async (drugId: string) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_MEDICATION(currentUser.uid, drugId)), {
         method: 'DELETE',
         headers: {
@@ -191,10 +241,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error removing medication:', err);
@@ -203,11 +249,11 @@ export function useUserProfile() {
   };
 
   const addHealthCondition = async (condition: string) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_HEALTH_CONDITIONS(currentUser.uid)), {
         method: 'POST',
         headers: {
@@ -219,10 +265,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error adding health condition:', err);
@@ -231,11 +273,11 @@ export function useUserProfile() {
   };
 
   const removeHealthCondition = async (condition: string) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_HEALTH_CONDITION(currentUser.uid, condition)), {
         method: 'DELETE',
         headers: {
@@ -246,10 +288,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error removing health condition:', err);
@@ -258,11 +296,11 @@ export function useUserProfile() {
   };
 
   const addAllergy = async (allergy: string) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_ALLERGIES(currentUser.uid)), {
         method: 'POST',
         headers: {
@@ -274,10 +312,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error adding allergy:', err);
@@ -286,11 +320,11 @@ export function useUserProfile() {
   };
 
   const removeAllergy = async (allergy: string) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_ALLERGY(currentUser.uid, allergy)), {
         method: 'DELETE',
         headers: {
@@ -301,10 +335,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error removing allergy:', err);
@@ -313,11 +343,11 @@ export function useUserProfile() {
   };
 
   const updateNotifications = async (notifications: UserProfile['notifications']) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.USER_NOTIFICATIONS(currentUser.uid)), {
         method: 'PUT',
         headers: {
@@ -329,10 +359,6 @@ export function useUserProfile() {
 
       const data = await response.json();
 
-      if (data.success) {
-        await fetchProfile();
-      }
-
       return data;
     } catch (err: any) {
       console.error('Error updating notifications:', err);
@@ -341,11 +367,11 @@ export function useUserProfile() {
   };
 
   const analyzeDrug = async (drugId: string) => {
-    if (!currentUser) return { success: false, message: 'Chưa đăng nhập' };
+    if (!currentUser) return { success: false, message: 'Chua dang nhap' };
 
     try {
       const token = await getAuthToken();
-      
+
       const response = await fetch(buildApiUrl(API_ENDPOINTS.ANALYZE_DRUG(currentUser.uid, drugId)), {
         method: 'POST',
         headers: {

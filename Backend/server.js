@@ -8,6 +8,7 @@ const helmet = require('helmet');
 const rateLimit = require('express-rate-limit');
 const compression = require('compression');
 const morgan = require('morgan');
+const { v4: uuidv4 } = require('uuid'); // ID tự generate
 require('dotenv').config();
 
 const app = express();
@@ -44,9 +45,9 @@ try {
   admin.initializeApp({ credential: admin.credential.cert(serviceAccount) });
   db = admin.firestore();
   auth = admin.auth();
-  console.log('✅ Firebase Admin initialized successfully');
+  console.log(' Firebase Admin initialized successfully');
 } catch (error) {
-  console.error('❌ Firebase initialization error:', error);
+  console.error(' Firebase initialization error:', error);
   process.exit(1);
 }
 
@@ -204,26 +205,26 @@ function createSafetyOverview(interactions, allergies, contraindications) {
   if (hasCriticalAllergy) {
     overallRiskLevel = 'critical'; canUse = false;
     mainConcerns.push('Nguy cơ dị ứng nghiêm trọng');
-    generalRecommendation = '🚫 TUYỆT ĐỐI KHÔNG SỬ DỤNG thuốc này do nguy cơ phản ứng dị ứng nghiêm trọng. Vui lòng tham khảo bác sĩ để được kê đơn thuốc thay thế an toàn.';
+    generalRecommendation = ' TUYỆT ĐỐI KHÔNG SỬ DỤNG thuốc này do nguy cơ phản ứng dị ứng nghiêm trọng. Vui lòng tham khảo bác sĩ để được kê đơn thuốc thay thế an toàn.';
   } else if (hasCriticalContraindication) {
     overallRiskLevel = 'critical'; canUse = false;
     mainConcerns.push('Chống chỉ định tuyệt đối');
-    generalRecommendation = '🚫 KHÔNG NÊN SỬ DỤNG thuốc này do tình trạng sức khỏe hiện tại của bạn. Vui lòng tham khảo ý kiến bác sĩ trước khi sử dụng.';
+    generalRecommendation = ' KHÔNG NÊN SỬ DỤNG thuốc này do tình trạng sức khỏe hiện tại của bạn. Vui lòng tham khảo ý kiến bác sĩ trước khi sử dụng.';
   } else if (hasCriticalInteraction) {
     overallRiskLevel = 'danger'; canUse = false;
     mainConcerns.push('Tương tác thuốc nghiêm trọng');
-    generalRecommendation = '⚠️ Cần thận trọng cao độ do có tương tác nghiêm trọng với thuốc bạn đang sử dụng. Tham khảo bác sĩ hoặc dược sĩ trước khi dùng.';
+    generalRecommendation = ' Cần thận trọng cao độ do có tương tác nghiêm trọng với thuốc bạn đang sử dụng. Tham khảo bác sĩ hoặc dược sĩ trước khi dùng.';
   } else if (contraindications.length > 0) {
     overallRiskLevel = 'caution'; canUse = true;
     mainConcerns.push('Cần theo dõi chặt chẽ');
-    generalRecommendation = '⚠️ Có thể sử dụng nhưng cần thận trọng và theo dõi sát sao. Nên tham khảo ý kiến bác sĩ để đảm bảo an toàn.';
+    generalRecommendation = ' Có thể sử dụng nhưng cần thận trọng và theo dõi sát sao. Nên tham khảo ý kiến bác sĩ để đảm bảo an toàn.';
   } else if (interactions.length > 0) {
     overallRiskLevel = 'caution'; canUse = true;
     mainConcerns.push('Tương tác thuốc nhẹ');
-    generalRecommendation = 'ℹ️ Có tương tác nhẹ với thuốc đang dùng. Nên tham khảo dược sĩ về cách sử dụng phù hợp.';
+    generalRecommendation = ' Có tương tác nhẹ với thuốc đang dùng. Nên tham khảo dược sĩ về cách sử dụng phù hợp.';
   } else {
     overallRiskLevel = 'safe'; canUse = true;
-    generalRecommendation = '✅ Thuốc này an toàn với hồ sơ sức khỏe hiện tại của bạn. Hãy sử dụng theo đúng hướng dẫn.';
+    generalRecommendation = ' Thuốc này an toàn với hồ sơ sức khỏe hiện tại của bạn. Hãy sử dụng theo đúng hướng dẫn.';
   }
   return { overallRiskLevel, canUse, mainConcerns, generalRecommendation, warningCount };
 }
@@ -233,7 +234,7 @@ function createSafetyOverview(interactions, allergies, contraindications) {
 const listeners = new Map();
 
 io.on('connection', (socket) => {
-  console.log('✅ Client connected:', socket.id);
+  console.log(' Client connected:', socket.id);
 
   socket.on('subscribe:drugs', () => {
     const unsubscribe = db.collection('drugs').onSnapshot(
@@ -275,7 +276,7 @@ io.on('connection', (socket) => {
   });
 
   socket.on('disconnect', () => {
-    console.log('❌ Client disconnected:', socket.id);
+    console.log(' Client disconnected:', socket.id);
     listeners.forEach((unsubscribe, key) => {
       if (key.startsWith(socket.id)) { unsubscribe(); listeners.delete(key); }
     });
@@ -357,7 +358,7 @@ app.get('/api/users/:userId/profile', authenticateToken, async (req, res) => {
         dateOfBirth: '', gender: '', bloodType: '', height: '', weight: '',
         healthConditions: [],
         currentMedications: [],
-        medicationHistory: [], // ✅ THÊM
+        medicationHistory: [],
         allergies: [],
         notifications: { medicationReminders: true, drugInteractionAlerts: true, healthTips: true, newsletter: false },
         createdAt: admin.firestore.FieldValue.serverTimestamp(),
@@ -384,7 +385,7 @@ app.get('/api/users/:userId/profile', authenticateToken, async (req, res) => {
         weight: userData.weight || '',
         healthConditions: userData.healthConditions || [],
         currentMedications: userData.currentMedications || [],
-        medicationHistory: userData.medicationHistory || [], // ✅ THÊM
+        medicationHistory: userData.medicationHistory || [],
         allergies: userData.allergies || [],
         notifications: userData.notifications || { medicationReminders: true, drugInteractionAlerts: true, healthTips: true, newsletter: false },
         createdAt: userData.createdAt,
@@ -415,7 +416,10 @@ app.put('/api/users/:userId/profile', authenticateToken, async (req, res) => {
   }
 });
 
-// ✅ POST /medications — thêm vào currentMedications VÀ medicationHistory
+// POST /medications
+// - Thêm vào currentMedications
+// - medicationHistory: CHỈ APPEND hoặc khôi phục status, KHÔNG BAO GIỜ XÓA
+// - Mỗi entry history có id riêng biệt (uuid)
 app.post('/api/users/:userId/medications', authenticateToken, async (req, res) => {
   try {
     const { userId } = req.params;
@@ -435,38 +439,61 @@ app.post('/api/users/:userId/medications', authenticateToken, async (req, res) =
       dateAdded: now
     };
 
-    // ✅ Kiem tra medicationHistory: them moi hoac khoi phuc status -> active
     const userDoc = await db.collection('users').doc(userId).get();
     const userData = userDoc.data() || {};
+    // History chỉ append -- không bao giờ filter/xóa
     const existingHistory = userData.medicationHistory || [];
-    const existingEntry = existingHistory.find(
+
+    // Tìm entry cùng tên (so sánh case-insensitive)
+    const existingIdx = existingHistory.findIndex(
       entry => entry.name.toLowerCase().trim() === name.toLowerCase().trim()
     );
 
     let updatedHistory;
-    if (!existingEntry) {
-      // Chua co: them moi vao history
-      const historyEntry = { drugId, name, time: time || '', dateAdded: now, status: 'active' };
-      updatedHistory = [...existingHistory, historyEntry];
-    } else if (existingEntry.status === 'stopped') {
-      // Da bi stopped truoc do: khoi phuc lai -> active, giu nguyen dateAdded goc (ngay dau tien dung)
-      updatedHistory = existingHistory.map(entry =>
-        entry.name.toLowerCase().trim() === name.toLowerCase().trim()
-          ? { ...entry, status: 'active', dateAdded: entry.dateAdded, dateRemoved: null, drugId, time: time || entry.time }
-          : entry
-      );
+
+    if (existingIdx === -1) {
+      // -- Chưa có: tạo entry MỚI với id riêng --
+      const newEntry = {
+        id: uuidv4(), // ID duy nhất
+        drugId,
+        name,
+        time: time || '',
+        dateAdded: now,
+        dateRemoved: null,
+        status: 'active'
+      };
+      updatedHistory = [...existingHistory, newEntry];
+
     } else {
-      // Da co va dang active: cap nhat time moi neu co thay doi
-      updatedHistory = existingHistory.map(entry =>
-        entry.name.toLowerCase().trim() === name.toLowerCase().trim()
-          ? { ...entry, drugId, time: time || entry.time, dateAdded: entry.dateAdded }
-          : entry
-      );
+      const existing = existingHistory[existingIdx];
+
+      if (existing.status === 'stopped') {
+        // -- Đã stopped trước đó: tạo entry MỚI thay vì ghi đè --
+        // Giữ nguyên entry cũ (lịch sử không xóa), thêm entry mới active
+        const newEntry = {
+          id: uuidv4(), // ID mới cho đợt dùng mới
+          drugId,
+          name,
+          time: time || existing.time || '',
+          dateAdded: now, // ngày bắt đầu dùng lại
+          dateRemoved: null,
+          status: 'active'
+        };
+        updatedHistory = [...existingHistory, newEntry];
+
+      } else {
+        // -- Đã active: cập nhật time nếu thay đổi, giữ nguyên dateAdded gốc --
+        updatedHistory = existingHistory.map((entry, idx) =>
+          idx === existingIdx
+            ? { ...entry, drugId, time: time || entry.time }
+            : entry
+        );
+      }
     }
 
     await db.collection('users').doc(userId).update({
       currentMedications: admin.firestore.FieldValue.arrayUnion(medication),
-      medicationHistory: updatedHistory,
+      medicationHistory: updatedHistory, // Chỉ append, không xóa
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
@@ -477,7 +504,9 @@ app.post('/api/users/:userId/medications', authenticateToken, async (req, res) =
   }
 });
 
-// ✅ DELETE /medications/:drugId — xóa khỏi currentMedications, nhưng CHỈ mark stopped trong history
+// DELETE /medications/:drugId
+// - Xóa khỏi currentMedications (danh sách đang dùng)
+// - medicationHistory: CHỈ mark status -> stopped + ghi dateRemoved, KHÔNG XÓA entry
 app.delete('/api/users/:userId/medications/:drugId', authenticateToken, async (req, res) => {
   try {
     const { userId, drugId } = req.params;
@@ -491,17 +520,19 @@ app.delete('/api/users/:userId/medications/:drugId', authenticateToken, async (r
     // Xóa khỏi danh sách đang dùng
     const updatedMedications = medications.filter(med => med.drugId !== drugId);
 
-    // ✅ KHÔNG xóa khỏi history — chỉ mark active → stopped
     const now = new Date().toISOString();
+
+    // KHÔNG xóa entry history -- chỉ mark active -> stopped trên entry có drugId khớp và đang active
     const updatedHistory = history.map(entry =>
       entry.drugId === drugId && entry.status === 'active'
         ? { ...entry, status: 'stopped', dateRemoved: now }
         : entry
+      // Các entry khác (stopped, drugId khác) giữ nguyên hoàn toàn
     );
 
     await db.collection('users').doc(userId).update({
       currentMedications: updatedMedications,
-      medicationHistory: updatedHistory, // ✅ GIỮ NGUYÊN, CHỈ CẬP NHẬT STATUS
+      medicationHistory: updatedHistory, // Giữ nguyên toàn bộ lịch sử
       updatedAt: admin.firestore.FieldValue.serverTimestamp()
     });
 
@@ -644,21 +675,21 @@ function generateHealthWarnings(healthScore, checkIns) {
   const today = new Date().toISOString().split('T')[0];
 
   if (healthScore.totalScore < 50) {
-    warnings.push({ id: `overall-critical-${today}`, level: 'danger', title: '⚠️ Tình trạng sức khỏe đáng lo ngại', message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Mức nguy hiểm`, details: `Trong ${healthScore.daysAnalyzed} ngày qua, các chỉ số sức khỏe đang ở mức báo động.`, affectsMedication: true, recommendations: ['Tham khảo bác sĩ về tình trạng sức khỏe', 'Xem xét điều chỉnh liều lượng thuốc', 'Cải thiện giấc ngủ và giảm căng thẳng', 'Tăng cường hoạt động thể chất'], timestamp, read: false, category: 'overall' });
+    warnings.push({ id: `overall-critical-${today}`, level: 'danger', title: ' Tình trạng sức khỏe đáng lo ngại', message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Mức nguy hiểm`, details: `Trong ${healthScore.daysAnalyzed} ngày qua, các chỉ số sức khỏe đang ở mức báo động.`, affectsMedication: true, recommendations: ['Tham khảo bác sĩ về tình trạng sức khỏe', 'Xem xét điều chỉnh liều lượng thuốc', 'Cải thiện giấc ngủ và giảm căng thẳng', 'Tăng cường hoạt động thể chất'], timestamp, read: false, category: 'overall' });
   } else if (healthScore.totalScore < 70) {
-    warnings.push({ id: `overall-caution-${today}`, level: 'caution', title: '⚠️ Cần cải thiện sức khỏe', message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Cần lưu ý`, details: 'Các chỉ số sức khỏe ở mức trung bình, có thể ảnh hưởng đến hiệu quả hấp thu thuốc.', affectsMedication: true, recommendations: ['Duy trì uống thuốc đúng giờ', 'Cải thiện thói quen sinh hoạt', 'Tăng cường giấc ngủ chất lượng', 'Quản lý căng thẳng hiệu quả hơn'], timestamp, read: false, category: 'overall' });
+    warnings.push({ id: `overall-caution-${today}`, level: 'caution', title: ' Cần cải thiện sức khỏe', message: `Điểm sức khỏe: ${healthScore.totalScore}/100 - Cần lưu ý`, details: 'Các chỉ số sức khỏe ở mức trung bình, có thể ảnh hưởng đến hiệu quả hấp thu thuốc.', affectsMedication: true, recommendations: ['Duy trì uống thuốc đúng giờ', 'Cải thiện thói quen sinh hoạt', 'Tăng cường giấc ngủ chất lượng', 'Quản lý căng thẳng hiệu quả hơn'], timestamp, read: false, category: 'overall' });
   }
   if (healthScore.sleepPenalty >= 20) {
-    warnings.push({ id: `sleep-${healthScore.sleepPenalty >= 25 ? 'danger' : 'caution'}-${today}`, level: healthScore.sleepPenalty >= 25 ? 'danger' : 'caution', title: healthScore.sleepPenalty >= 25 ? '😴 Giấc ngủ kém nghiêm trọng' : '😴 Giấc ngủ chưa đủ', message: 'Chất lượng giấc ngủ đang ảnh hưởng sức khỏe', details: 'Thiếu ngủ giảm khả năng hấp thu thuốc, tăng nguy cơ tác dụng phụ.', affectsMedication: true, recommendations: ['Ngủ đủ 7-8 giờ mỗi đêm', 'Tránh điện thoại trước khi ngủ', 'Kiểm tra thuốc có ảnh hưởng giấc ngủ', 'Gặp bác sĩ nếu mất ngủ kéo dài'], timestamp, read: false, category: 'sleep' });
+    warnings.push({ id: `sleep-${healthScore.sleepPenalty >= 25 ? 'danger' : 'caution'}-${today}`, level: healthScore.sleepPenalty >= 25 ? 'danger' : 'caution', title: healthScore.sleepPenalty >= 25 ? ' Giấc ngủ kém nghiêm trọng' : ' Giấc ngủ chưa đủ', message: 'Chất lượng giấc ngủ đang ảnh hưởng sức khỏe', details: 'Thiếu ngủ giảm khả năng hấp thu thuốc, tăng nguy cơ tác dụng phụ.', affectsMedication: true, recommendations: ['Ngủ đủ 7-8 giờ mỗi đêm', 'Tránh điện thoại trước khi ngủ', 'Kiểm tra thuốc có ảnh hưởng giấc ngủ', 'Gặp bác sĩ nếu mất ngủ kéo dài'], timestamp, read: false, category: 'sleep' });
   }
   if (healthScore.stressPenalty >= 20) {
-    warnings.push({ id: `stress-${healthScore.stressPenalty >= 25 ? 'danger' : 'caution'}-${today}`, level: healthScore.stressPenalty >= 25 ? 'danger' : 'caution', title: healthScore.stressPenalty >= 25 ? '⚡ Căng thẳng mức độ cao' : '⚡ Căng thẳng đáng chú ý', message: 'Mức độ căng thẳng đang cao', details: 'Căng thẳng kéo dài tăng huyết áp, giảm miễn dịch, tương tác với thuốc tim mạch.', affectsMedication: true, recommendations: ['Thực hành thư giãn, thiền định', 'Tập thể dục giảm căng thẳng', 'Tránh caffeine và rượu bia', 'Tìm kiếm hỗ trợ tâm lý nếu cần'], timestamp, read: false, category: 'stress' });
+    warnings.push({ id: `stress-${healthScore.stressPenalty >= 25 ? 'danger' : 'caution'}-${today}`, level: healthScore.stressPenalty >= 25 ? 'danger' : 'caution', title: healthScore.stressPenalty >= 25 ? ' Căng thẳng mức độ cao' : ' Căng thẳng đáng chú ý', message: 'Mức độ căng thẳng đang cao', details: 'Căng thẳng kéo dài tăng huyết áp, giảm miễn dịch, tương tác với thuốc tim mạch.', affectsMedication: true, recommendations: ['Thực hành thư giãn, thiền định', 'Tập thể dục giảm căng thẳng', 'Tránh caffeine và rượu bia', 'Tìm kiếm hỗ trợ tâm lý nếu cần'], timestamp, read: false, category: 'stress' });
   }
   if (healthScore.activityPenalty >= 20) {
-    warnings.push({ id: `activity-${healthScore.activityPenalty >= 25 ? 'danger' : 'caution'}-${today}`, level: healthScore.activityPenalty >= 25 ? 'danger' : 'caution', title: healthScore.activityPenalty >= 25 ? '🏃 Thiếu vận động nghiêm trọng' : '🏃 Cần tăng vận động', message: 'Mức độ hoạt động thể chất quá thấp', details: 'Ít vận động giảm lưu thông máu, ảnh hưởng hấp thu và chuyển hóa thuốc.', affectsMedication: true, recommendations: ['Tập nhẹ nhàng 30 phút/ngày', 'Đi bộ sau bữa ăn', 'Tránh ngồi quá lâu', 'Tham khảo bác sĩ về tập luyện'], timestamp, read: false, category: 'activity' });
+    warnings.push({ id: `activity-${healthScore.activityPenalty >= 25 ? 'danger' : 'caution'}-${today}`, level: healthScore.activityPenalty >= 25 ? 'danger' : 'caution', title: healthScore.activityPenalty >= 25 ? ' Thiếu vận động nghiêm trọng' : ' Cần tăng vận động', message: 'Mức độ hoạt động thể chất quá thấp', details: 'Ít vận động giảm lưu thông máu, ảnh hưởng hấp thu và chuyển hóa thuốc.', affectsMedication: true, recommendations: ['Tập nhẹ nhàng 30 phút/ngày', 'Đi bộ sau bữa ăn', 'Tránh ngồi quá lâu', 'Tham khảo bác sĩ về tập luyện'], timestamp, read: false, category: 'activity' });
   }
   if (healthScore.trend === 'declining' && healthScore.daysAnalyzed >= 6) {
-    warnings.push({ id: `trend-declining-${today}`, level: 'caution', title: '📉 Sức khỏe đang suy giảm', message: 'Xu hướng sức khỏe đang đi xuống', details: 'Các chỉ số sức khỏe có xu hướng xấu đi. Cần can thiệp kịp thời.', affectsMedication: true, recommendations: ['Xem lại và điều chỉnh lối sống', 'Đảm bảo uống thuốc đúng giờ', 'Theo dõi triệu chứng bất thường', 'Liên hệ bác sĩ nếu không cải thiện'], timestamp, read: false, category: 'overall' });
+    warnings.push({ id: `trend-declining-${today}`, level: 'caution', title: ' Sức khỏe đang suy giảm', message: 'Xu hướng sức khỏe đang đi xuống', details: 'Các chỉ số sức khỏe có xu hướng xấu đi. Cần can thiệp kịp thời.', affectsMedication: true, recommendations: ['Xem lại và điều chỉnh lối sống', 'Đảm bảo uống thuốc đúng giờ', 'Theo dõi triệu chứng bất thường', 'Liên hệ bác sĩ nếu không cải thiện'], timestamp, read: false, category: 'overall' });
   }
   return warnings;
 }
@@ -739,15 +770,15 @@ app.get('/health', (req, res) => {
 const PORT = process.env.PORT || 3000;
 server.listen(PORT, '0.0.0.0', () => {
   console.log(`
-╔════════════════════════════════════════╗
-║  🚀 Server running on port ${PORT}       ║
-║  📡 Socket.io realtime enabled        ║
-║  🔥 Firestore connected               ║
-║  🌐 Accessible from network           ║
-║  👤 User API enabled                  ║
-║  💊 Drug Analysis enabled             ║
-║  ❤️  Health API enabled                ║
-║  📋 Medication History enabled        ║
-╚════════════════════════════════════════╝
++========================================+
+| Server running on port ${PORT} |
+| Socket.io realtime enabled |
+| Firestore connected |
+| Accessible from network |
+| User API enabled |
+| Drug Analysis enabled |
+| Health API enabled |
+| Medication History enabled |
++========================================+
   `);
 });

@@ -1,406 +1,552 @@
-// MedicationChartSection.tsx
-// ✅ So lieu lay tu medicationHistory (append-only)
-// ✅ Merge dailyCheckIns + medicationHistory
-// ✅ Moi checkin duoc bo sung thuoc con thieu tu history
-
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { useAuth } from '../../contexts/AuthContext';
 import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
 import { db } from '../../config/firebase';
 import { useUserProfile } from '../hooks/useUserProfile';
-import { 
-  BarChart3, 
-  PieChart as PieChartIcon,
-  TrendingUp,
-  Calendar,
-  Download,
-  RefreshCw,
-  Info,
-  Sparkles
-} from 'lucide-react';
+import { BarChart3, TrendingUp, Download, Activity } from 'lucide-react';
 
-interface MedicationItem {
-  name: string;
-  time?: string;
-}
+//  Types 
 
+interface MedicationItem { name: string; time?: string; }
 interface MedicationData {
   date: string;
   medications: Array<string | MedicationItem>;
 }
 
-interface ChartData {
-  medicationFrequency: { name: string; count: number; percentage: number }[];
-  dailyCount: { date: string; count: number; label: string }[];
-  weeklyAverage: { week: string; average: number; label: string; total: number }[];
+const PERIOD = 14; // Co dinh 14 ngay
+
+const getMed = (m: string | MedicationItem): string =>
+  typeof m === 'string' ? m : m.name;
+
+//  Date helpers (local time, tranh UTC+7 shift) 
+
+function localStr(d: Date): string {
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function today(): string { return localStr(new Date()); }
+function cutoff(): string {
+  const d = new Date();
+  d.setDate(d.getDate() - (PERIOD - 1));
+  return localStr(d);
+}
+function dateRange(start: string, end: string): string[] {
+  const out: string[] = [];
+  const cur = new Date(start + 'T00:00:00');
+  const fin = new Date(end   + 'T00:00:00');
+  while (cur <= fin) { out.push(localStr(cur)); cur.setDate(cur.getDate()+1); }
+  return out;
+}
+function shortLabel(dateStr: string): string {
+  const d = new Date(dateStr + 'T00:00:00');
+  const diff = Math.round((new Date().setHours(0,0,0,0) - d.setHours(0,0,0,0)) / 86400000);
+  if (diff === 0) return 'Hôm nay';
+  if (diff === 1) return 'Hôm qua';
+  return `${d.getDate()}/${d.getMonth()+1}`;
 }
 
-const getMedicationName = (med: string | MedicationItem): string =>
-  typeof med === 'string' ? med : med.name;
+//  Component 
 
 export function MedicationChartSection() {
   const { currentUser } = useAuth();
   const { profile, loading: profileLoading } = useUserProfile();
-  const [checkInData, setCheckInData] = useState<Array<{ date: string; medications: any[]; timestamp: string }>>([]);
-  const [loading, setLoading] = useState(true);
-  const [chartType, setChartType] = useState<'frequency' | 'daily' | 'weekly'>('frequency');
-  const [period, setPeriod] = useState(30);
-  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null);
+
+  const [checkInData, setCheckInData] = useState<
+    Array<{ date: string; medications: any[] }>
+  >([]);
+  const [loading, setLoading]     = useState(true);
+  const [dataReady, setDataReady] = useState(false);
+  const [activeTab, setActiveTab] = useState<'daily' | 'frequency'>('daily');
+  const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
+  const [chartW, setChartW] = useState(700);
+
   const chartRef = useRef<HTMLDivElement>(null);
 
-  // Realtime checkIn data
+  // Responsive chart width
+  useEffect(() => {
+    const measure = () => {
+      if (chartRef.current) setChartW(chartRef.current.offsetWidth || 700);
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    if (chartRef.current) ro.observe(chartRef.current);
+    return () => ro.disconnect();
+  }, [activeTab]);
+
+  // Firestore realtime - lay 365 de dam bao du 14 ngay
   useEffect(() => {
     if (!currentUser) return;
     setLoading(true);
+    setDataReady(false);
     const ref = collection(db, 'users', currentUser.uid, 'dailyCheckIns');
-    const q = query(ref, orderBy('date', 'desc'), limit(period));
-    const unsub = onSnapshot(q, (snap) => {
-      const data: typeof checkInData = [];
+    const q   = query(ref, orderBy('date', 'desc'), limit(365));
+    const unsub = onSnapshot(q, snap => {
+      const rows: typeof checkInData = [];
       snap.forEach(doc => {
         const d = doc.data();
         if (d.medications?.length > 0)
-          data.push({ date: d.date, medications: d.medications, timestamp: d.timestamp });
+          rows.push({ date: d.date, medications: d.medications });
       });
-      setCheckInData(data);
+      setCheckInData(rows);
       setLoading(false);
+      setDataReady(true);
     });
     return () => unsub();
-  }, [currentUser, period]);
+  }, [currentUser]);
 
-  // ===== MERGE: dailyCheckIns + medicationHistory =====
+  //  Merge checkIn + medicationHistory 
+
   const data = useMemo((): MedicationData[] => {
     if (!profile) return [];
 
-    const cutoff = new Date();
-    cutoff.setDate(cutoff.getDate() - period);
-    const cutoffStr = cutoff.toISOString().split('T')[0];
+    const tod = today();
+    const cut = cutoff();
+    const allDates = dateRange(cut, tod);
 
-    const historySource = profile.medicationHistory?.length > 0
-      ? profile.medicationHistory
-      : (profile.currentMedications || []).map(med => ({
-          drugId: med.drugId,
-          name: med.name,
-          time: med.time,
-          dateAdded: med.dateAdded,
-          dateRemoved: undefined as string | undefined,
-          status: 'active' as const
-        }));
+    const histSrc =
+      profile.medicationHistory?.length > 0
+        ? profile.medicationHistory
+        : (profile.currentMedications || []).map(m => ({
+            drugId: m.drugId, name: m.name, time: m.time,
+            dateAdded: m.dateAdded, dateRemoved: undefined as string|undefined,
+            status: 'active' as const,
+          }));
 
-    const historyMap = new Map(historySource.map(h => [h.name.toLowerCase().trim(), h]));
-
-    // Build records tu checkIn, bo sung thuoc con thieu tu history
-    const dateMap = new Map<string, MedicationData>();
+    const histMap = new Map(histSrc.map(h => [h.name.toLowerCase().trim(), h]));
+    const ciMap   = new Map<string, MedicationData>();
 
     checkInData.forEach(d => {
-      if (d.date < cutoffStr) return;
+      if (d.date < cut || d.date > tod) return;
       const seen = new Set<string>();
       const meds: MedicationItem[] = [];
-
-      // Thuoc tu checkin
-      d.medications.forEach((med: any) => {
-        const name = (typeof med === 'string' ? med : med.name || '').trim();
-        const key = name.toLowerCase();
+      d.medications.forEach((m: any) => {
+        const name = (typeof m === 'string' ? m : m.name || '').trim();
+        const key  = name.toLowerCase();
         if (!name || seen.has(key)) return;
         seen.add(key);
-        const h = historyMap.get(key);
-        meds.push({ name, time: h?.time || (typeof med === 'object' ? med.time : '') || '' });
+        const h = histMap.get(key);
+        meds.push({ name, time: h?.time || (typeof m==='object' ? m.time : '') || '' });
       });
-
-      // Bo sung tu history: thuoc da duoc them truoc hoac dung ngay checkin nay
-      historySource.forEach(h => {
+      histSrc.forEach(h => {
         const key = h.name.toLowerCase().trim();
-        if (seen.has(key)) return;
-        if (!h.dateAdded) return;
-        const addedDate = new Date(h.dateAdded).toISOString().split('T')[0];
-        if (addedDate > d.date) return; // Chua them vao ngay nay
+        if (seen.has(key) || !h.dateAdded) return;
+        if (localStr(new Date(h.dateAdded)) > d.date) return;
         seen.add(key);
         meds.push({ name: h.name, time: h.time || '' });
       });
-
-      if (meds.length > 0) dateMap.set(d.date, { date: d.date, medications: meds });
+      if (meds.length > 0) ciMap.set(d.date, { date: d.date, medications: meds });
     });
 
-    // Them record cho ngay chi co trong history (khong co checkin)
-    const allCheckInNames = new Set<string>();
+    const allCI = new Set<string>();
     checkInData.forEach(d =>
       d.medications.forEach((m: any) =>
-        allCheckInNames.add((typeof m === 'string' ? m : m.name || '').toLowerCase().trim())
+        allCI.add((typeof m==='string' ? m : m.name||'').toLowerCase().trim())
       )
     );
-
-    historySource.forEach(h => {
-      if (!h.dateAdded) return;
-      if (allCheckInNames.has(h.name.toLowerCase().trim())) return;
-      const date = new Date(h.dateAdded).toISOString().split('T')[0];
-      if (date < cutoffStr) return;
-      if (!dateMap.has(date))
-        dateMap.set(date, { date, medications: [] });
-      const record = dateMap.get(date)!;
-      const exists = record.medications.some(
-        m => getMedicationName(m).toLowerCase().trim() === h.name.toLowerCase().trim()
-      );
-      if (!exists) record.medications.push({ name: h.name, time: h.time || '' });
+    histSrc.forEach(h => {
+      if (!h.dateAdded || allCI.has(h.name.toLowerCase().trim())) return;
+      const date = localStr(new Date(h.dateAdded));
+      if (date < cut || date > tod) return;
+      if (!ciMap.has(date)) ciMap.set(date, { date, medications: [] });
+      const rec = ciMap.get(date)!;
+      if (!rec.medications.some(m => getMed(m).toLowerCase().trim() === h.name.toLowerCase().trim()))
+        rec.medications.push({ name: h.name, time: h.time || '' });
     });
 
-    return Array.from(dateMap.values())
-      .filter(r => r.medications.length > 0)
-      .sort((a, b) => a.date.localeCompare(b.date));
-  }, [checkInData, profile, period]);
+    return allDates.map(date => ({
+      date,
+      medications: ciMap.get(date)?.medications ?? [],
+    }));
+  }, [checkInData, profile]);
 
-  const chartData = useMemo<ChartData>(() => {
-    const medicationCount: Record<string, number> = {};
+  //  Derived stats 
+
+  const daily = useMemo(() =>
+    data.map((r, i) => ({
+      date: r.date,
+      count: r.medications.length,
+      label: shortLabel(r.date),
+      isEmpty: r.medications.length === 0,
+      idx: i,
+    })),
+    [data]
+  );
+
+  const freqMap = useMemo(() => {
+    const map: Record<string, number> = {};
     let total = 0;
-    data.forEach(record => {
-      record.medications.forEach(med => {
-        const name = getMedicationName(med);
-        medicationCount[name] = (medicationCount[name] || 0) + 1;
-        total++;
-      });
-    });
-
-    const medicationFrequency = Object.entries(medicationCount)
-      .map(([name, count]) => ({ name, count, percentage: total > 0 ? Number(((count / total) * 100).toFixed(1)) : 0 }))
-      .sort((a, b) => b.count - a.count).slice(0, 10);
-
-    const dailyCount = data.map(record => {
-      const date = new Date(record.date);
-      const diffDays = Math.floor((Date.now() - date.getTime()) / 86400000);
-      const label = diffDays === 0 ? 'Hôm nay' : diffDays === 1 ? 'Hôm qua' : diffDays <= 7 ? `${diffDays} ngày trước` : date.toLocaleDateString('vi-VN', { day: 'numeric', month: 'short' });
-      return { date: record.date, count: record.medications.length, label };
-    });
-
-    const weeklyData: Record<string, { total: number; days: number }> = {};
-    data.forEach(record => {
-      const date = new Date(record.date);
-      const weekStart = new Date(date);
-      weekStart.setDate(date.getDate() - date.getDay());
-      const weekKey = weekStart.toISOString().split('T')[0];
-      if (!weeklyData[weekKey]) weeklyData[weekKey] = { total: 0, days: 0 };
-      weeklyData[weekKey].total += record.medications.length;
-      weeklyData[weekKey].days += 1;
-    });
-
-    const weeklyAverage = Object.entries(weeklyData).map(([week, w]) => {
-      const d = new Date(week), end = new Date(d);
-      end.setDate(end.getDate() + 6);
-      return { week, average: Number((w.total / w.days).toFixed(1)), total: w.total, label: `${d.getDate()}/${d.getMonth()+1} - ${end.getDate()}/${end.getMonth()+1}` };
-    });
-
-    return { medicationFrequency, dailyCount, weeklyAverage };
+    data.forEach(r => r.medications.forEach(m => {
+      const n = getMed(m);
+      map[n] = (map[n] || 0) + 1;
+      total++;
+    }));
+    return Object.entries(map)
+      .map(([name, count]) => ({ name, count, pct: total > 0 ? (count/total*100) : 0 }))
+      .sort((a,b) => b.count - a.count)
+      .slice(0, 8);
   }, [data]);
 
-  const getColor = (i: number) => ['#3B82F6','#10B981','#F59E0B','#EF4444','#8B5CF6','#EC4899','#14B8A6','#F97316','#06B6D4','#84CC16'][i % 10];
+  const maxCount  = Math.max(...daily.map(d => d.count), 1);
+  const totalDays = daily.filter(d => !d.isEmpty).length;
+  const avgCount  = daily.length > 0
+    ? (daily.reduce((s,d) => s+d.count, 0) / daily.length).toFixed(1)
+    : '0';
+  const maxDay    = daily.reduce((a,b) => b.count > a.count ? b : a, daily[0]);
 
-  const exportData = () => {
-    const csv = [['Ngày','Số lượng thuốc','Danh sách thuốc'], ...data.map(r => [r.date, r.medications.length, r.medications.map(getMedicationName).join('; ')])].map(r => r.join(',')).join('\n');
+  const COLORS = ['#6366f1','#22c55e','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316'];
+
+  const exportCSV = () => {
+    const rows = [
+      ['Ngày','Số thuốc','Danh sách'],
+      ...data.map(r => [r.date, r.medications.length, r.medications.map(getMed).join('; ')||'(không dùng)']),
+    ].map(r => r.join(',')).join('\n');
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\uFEFF'+csv], { type: 'text/csv;charset=utf-8;' }));
-    a.download = `thong-ke-thuoc-${new Date().toISOString().split('T')[0]}.csv`;
+    a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows], {type:'text/csv;charset=utf-8;'}));
+    a.download = `thuoc-14ngay-${today()}.csv`;
     a.click();
   };
 
-  if (loading || profileLoading) {
+  //  Loading / empty 
+
+  if (loading || profileLoading || !dataReady || !profile) {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+      <div className="flex items-center justify-center py-20">
         <div className="text-center">
-          <div className="w-16 h-16 border-4 border-teal-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
-          <p className="text-slate-600 font-medium">Đang tải thông tin...</p>
+          <div className="w-14 h-14 border-4 border-indigo-500 border-t-transparent rounded-full animate-spin mx-auto mb-4" />
+          <p className="text-slate-500 font-medium">Đang tải dữ liệu...</p>
         </div>
       </div>
     );
   }
 
-  if (data.length === 0) {
+  if (!data.some(r => r.medications.length > 0)) {
     return (
-      <div className="bg-gradient-to-br from-slate-50 to-slate-100 border border-slate-200 rounded-2xl p-12 text-center">
-        <div className="w-20 h-20 bg-slate-200 rounded-full flex items-center justify-center mx-auto mb-6">
-          <BarChart3 className="w-10 h-10 text-slate-400" />
+      <div className="bg-white border border-slate-200 rounded-2xl p-14 text-center">
+        <div className="w-16 h-16 bg-indigo-50 rounded-2xl flex items-center justify-center mx-auto mb-5">
+          <BarChart3 className="w-8 h-8 text-indigo-400" />
         </div>
-        <h3 className="text-xl font-bold text-slate-700 mb-2">Chưa có dữ liệu thống kê</h3>
-        <p className="text-slate-500 mb-6">Hoàn thành khảo sát hàng ngày hoặc thêm thuốc vào hồ sơ để xem biểu đồ</p>
+        <h3 className="text-lg font-bold text-slate-700 mb-2">Chưa có dữ liệu thống kê</h3>
+        <p className="text-sm text-slate-400">Thêm thuốc hoặc hoàn thành khảo sát hàng ngày để xem biểu đồ</p>
       </div>
     );
   }
+
+  //  SVG chart geometry 
+  // CH cao hon, pad.l lon hon de co cho tieu de truc Y, pad.b lon hon cho tieu de truc X
+
+  const CH  = 360;                              // tang tu 260 len 360
+  const pad = { t: 24, r: 20, b: 70, l: 62 };  // l tang cho nhan Y + tieu de, b tang cho tieu de X
+  const gW  = Math.max(chartW - pad.l - pad.r, 1);
+  const gH  = CH - pad.t - pad.b;
+  const n   = daily.length;
+
+  const pts = daily.map((d, i) => ({
+    ...d,
+    x: pad.l + (n <= 1 ? gW/2 : (i/(n-1)) * gW),
+    y: pad.t + gH - (d.count / maxCount) * gH,
+  }));
+
+  const gridVals = Array.from({length: Math.min(maxCount+1, 6)}, (_,i) =>
+    Math.round((i / Math.min(maxCount, 5)) * maxCount)
+  );
+
+  // Unique id de tranh conflict gradient khi nhieu chart
+  const gradId = 'cg_med';
 
   return (
-    <div className="space-y-6">
-      {/* Header & Controls */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-6 shadow-sm">
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 mb-6">
-          <div className="flex items-center gap-3">
-            <div className="w-12 h-12 bg-gradient-to-br from-purple-500 to-violet-600 rounded-xl flex items-center justify-center">
-              <BarChart3 className="w-6 h-6 text-white" />
+    <div className="space-y-5">
+
+      {/*  Header card  */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+        {/* Top gradient strip */}
+        <div className="h-1 bg-gradient-to-r from-indigo-500 via-purple-500 to-pink-500" />
+
+        <div className="p-5">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-3">
+              <div className="w-10 h-10 bg-indigo-50 rounded-xl flex items-center justify-center">
+                <Activity className="w-5 h-5 text-indigo-600" />
+              </div>
+              <div>
+                <h2 className="text-base font-bold text-slate-900">Thống kê sử dụng thuốc</h2>
+                <p className="text-xs text-slate-400">14 ngày gần nhất</p>
+              </div>
             </div>
-            <div>
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                Biểu đồ phân tích <Sparkles className="w-5 h-5 text-purple-500" />
-              </h2>
-              <p className="text-sm text-slate-500">Phân tích chi tiết sử dụng thuốc</p>
-            </div>
+            <button
+              onClick={exportCSV}
+              className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-lg text-xs font-medium transition-colors"
+            >
+              <Download className="w-3.5 h-3.5" />
+              Xuất CSV
+            </button>
           </div>
-          <div className="flex items-center gap-2">
-            <button onClick={() => setPeriod(p => p)} disabled={loading} className="p-2.5 hover:bg-slate-100 transition-all duration-200 disabled:opacity-50" style={{borderRadius:"20px"}} title="Làm mới">
-              <RefreshCw className="w-5 h-5 text-slate-600" />
-            </button>
-            <button onClick={exportData} style={{borderRadius:"20px"}} className="flex items-center gap-2 px-4 py-2.5 bg-gradient-to-r from-blue-600 to-cyan-600 hover:from-blue-700 hover:to-cyan-700 text-white font-medium transition-all duration-200">
-              <Download className="w-4 h-4" /><span className="hidden sm:inline">Xuất dữ liệu</span>
-            </button>
+
+          {/* Stats row */}
+          <div className="grid grid-cols-3 gap-3 mt-4">
+            <div className="bg-indigo-50 rounded-xl p-3 text-center">
+              <p className="text-2xl font-bold text-indigo-600">{totalDays}</p>
+              <p className="text-xs text-indigo-400 mt-0.5">Ngày dùng thuốc</p>
+            </div>
+            <div className="bg-emerald-50 rounded-xl p-3 text-center">
+              <p className="text-2xl font-bold text-emerald-600">{avgCount}</p>
+              <p className="text-xs text-emerald-400 mt-0.5">TB thuốc/ngày</p>
+            </div>
+            <div className="bg-amber-50 rounded-xl p-3 text-center">
+              <p className="text-2xl font-bold text-amber-600">{maxDay?.count ?? 0}</p>
+              <p className="text-xs text-amber-400 mt-0.5">Cao nhất/ngày</p>
+            </div>
           </div>
         </div>
+      </div>
 
-        <div className="flex flex-wrap gap-3 mb-4">
-          {(['frequency','daily','weekly'] as const).map((type, i) => (
-            <button key={type} onClick={() => setChartType(type)} className={`px-5 py-2.5 font-medium transition-all duration-200 ${chartType === type ? 'bg-green-500 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}`} style={{borderRadius:"20px"}}>
-              {i === 0 && <PieChartIcon className="w-4 h-4 inline mr-2" />}
-              {i === 1 && <Calendar className="w-4 h-4 inline mr-2" />}
-              {i === 2 && <TrendingUp className="w-4 h-4 inline mr-2" />}
-              {['Tần suất','Hàng ngày','Theo tuần'][i]}
+      {/*  Chart card  */}
+      <div className="bg-white border border-slate-200 rounded-2xl overflow-hidden">
+
+        {/* Tab bar */}
+        <div className="flex border-b border-slate-100">
+          {([
+            { key: 'daily',     label: 'Theo ngày',   icon: TrendingUp },
+            { key: 'frequency', label: 'Tần suất',    icon: BarChart3  },
+          ] as const).map(tab => (
+            <button
+              key={tab.key}
+              onClick={() => { setActiveTab(tab.key); setHoveredIdx(null); }}
+              className={`flex items-center gap-2 px-5 py-3 text-sm font-medium transition-colors border-b-2 -mb-px ${
+                activeTab === tab.key
+                  ? 'border-indigo-500 text-indigo-600'
+                  : 'border-transparent text-slate-400 hover:text-slate-600'
+              }`}
+            >
+              <tab.icon className="w-4 h-4" />
+              {tab.label}
             </button>
           ))}
         </div>
 
-        <div className="flex items-center gap-3">
-          <span className="text-sm text-slate-600 font-medium">Khoảng thời gian:</span>
-          <select value={period} onChange={e => setPeriod(Number(e.target.value))} className="px-4 py-2 border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-purple-500 bg-white text-slate-700 font-medium">
-            {[7,14,30,60,90].map(v => <option key={v} value={v}>{v} ngày qua</option>)}
-          </select>
-        </div>
-      </div>
+        <div className="p-5">
 
-      {/* Chart Display */}
-      <div className="bg-white border border-slate-200 rounded-2xl p-8 shadow-sm">
-        {chartType === 'frequency' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-slate-900">Top 10 thuốc sử dụng nhiều nhất</h3>
-              <div className="px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-medium">{chartData.medicationFrequency.length} loại</div>
-            </div>
-            {chartData.medicationFrequency.map((item, index) => (
-              <div key={item.name}>
-                <div className="flex items-center justify-between mb-2">
-                  <div className="flex items-center gap-3">
-                    <div className="flex items-center justify-center w-8 h-8 rounded-lg text-white font-bold text-sm shadow-md" style={{ backgroundColor: getColor(index) }}>{index + 1}</div>
-                    <span className="font-semibold text-slate-900">{item.name}</span>
-                  </div>
-                  <div className="text-right">
-                    <p className="font-bold text-slate-900">{item.count} lần</p>
-                    <p className="text-sm text-slate-500">{item.percentage}%</p>
-                  </div>
-                </div>
-                <div className="h-4 bg-slate-100 rounded-full overflow-hidden">
-                  <div className="h-full rounded-full transition-all duration-700" style={{ width: `${item.percentage}%`, backgroundColor: getColor(index) }} />
-                </div>
-              </div>
-            ))}
-          </div>
-        )}
+          {/*  Daily line chart  */}
+          {activeTab === 'daily' && (
+            <div>
+              <div
+                ref={chartRef}
+                className="relative select-none"
+                style={{ height: CH }}
+              >
+                <svg
+                  width={chartW}
+                  height={CH}
+                  viewBox={`0 0 ${chartW} ${CH}`}
+                  preserveAspectRatio="none"
+                  style={{ display: 'block', width: '100%', height: '100%' }}
+                >
+                  <defs>
+                    <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%"   stopColor="#3B82F6" stopOpacity="0.3" />
+                      <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.05" />
+                    </linearGradient>
+                  </defs>
 
-        {chartType === 'daily' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-slate-900">Số lượng thuốc theo ngày</h3>
-              <div className="px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-medium">{chartData.dailyCount.length} ngày</div>
-            </div>
-            <div ref={chartRef} className="relative w-full" style={{ height: '400px' }}>
-              {(() => {
-                const maxCount = Math.max(...chartData.dailyCount.map(d => d.count), 1);
-                const pad = { top: 40, right: 40, bottom: 80, left: 60 };
-                const W = chartRef.current?.offsetWidth || 800, H = 400;
-                const gW = W - pad.left - pad.right, gH = H - pad.top - pad.bottom;
-                const pts = chartData.dailyCount.map((item, i) => ({
-                  x: pad.left + (i / (chartData.dailyCount.length - 1 || 1)) * gW,
-                  y: pad.top + gH - ((item.count / maxCount) * gH),
-                  count: item.count, label: item.label, index: i
-                }));
-                return (
-                  <>
-                    <svg width="100%" height="100%" viewBox={`0 0 ${W} ${H}`} className="absolute inset-0">
-                      <defs>
-                        <linearGradient id="areaGradient" x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor="#3B82F6" stopOpacity="0.3" />
-                          <stop offset="100%" stopColor="#3B82F6" stopOpacity="0.05" />
-                        </linearGradient>
-                      </defs>
-                      {(() => {
-                        const step = maxCount <= 5 ? 1 : maxCount <= 10 ? 2 : maxCount <= 20 ? 5 : maxCount <= 50 ? 10 : Math.ceil(maxCount/5);
-                        return Array.from({ length: Math.floor(maxCount/step)+1 }, (_,i) => i*step).map(v => {
-                          const y = pad.top + gH - ((v/maxCount)*gH);
-                          return <g key={v}><line x1={pad.left} y1={y} x2={W-pad.right} y2={y} stroke="#e2e8f0" strokeWidth="1"/><text x={pad.left-10} y={y+4} textAnchor="end" fontSize="12" fill="#64748b" fontWeight="600">{v}</text></g>;
-                        });
-                      })()}
-                      <line x1={pad.left} y1={pad.top} x2={pad.left} y2={H-pad.bottom} stroke="#475569" strokeWidth="2"/>
-                      <line x1={pad.left} y1={H-pad.bottom} x2={W-pad.right} y2={H-pad.bottom} stroke="#475569" strokeWidth="2"/>
-                      <path d={`M ${pts[0].x} ${H-pad.bottom} L ${pts.map(p=>`${p.x} ${p.y}`).join(' L ')} L ${pts[pts.length-1].x} ${H-pad.bottom} Z`} fill="url(#areaGradient)"/>
-                      <path d={`M ${pts.map(p=>`${p.x} ${p.y}`).join(' L ')}`} fill="none" stroke="#3B82F6" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round"/>
-                      {pts.map(p => <circle key={p.index} cx={p.x} cy={p.y} r={hoveredIndex===p.index?8:5} fill="white" stroke="#3B82F6" strokeWidth="3" className="cursor-pointer transition-all" onMouseEnter={()=>setHoveredIndex(p.index)} onMouseLeave={()=>setHoveredIndex(null)}/>)}
-                      {pts.map((p,i) => {
-                        const n = pts.length;
-                        if (!(n<=7 || (n<=14&&i%2===0) || (n<=30&&(i%3===0||i===n-1)) || (i%5===0||i===n-1))) return null;
-                        return <text key={i} x={p.x} y={H-pad.bottom+20} textAnchor="middle" fontSize="11" fill="#64748b" fontWeight="500">{p.label}</text>;
-                      })}
-                      <text x={pad.left/2-10} y={H/2} textAnchor="middle" fontSize="13" fill="#475569" fontWeight="700" transform={`rotate(-90,${pad.left/2-10},${H/2})`}>Số lượng thuốc</text>
-                      <text x={W/2} y={H-10} textAnchor="middle" fontSize="13" fill="#475569" fontWeight="700">Thời gian</text>
-                    </svg>
-                    {hoveredIndex !== null && pts[hoveredIndex] && (
-                      <div className="absolute bg-slate-900 text-white px-4 py-2 rounded-lg shadow-xl pointer-events-none z-10" style={{left:`${pts[hoveredIndex].x}px`,top:`${pts[hoveredIndex].y-60}px`,transform:'translateX(-50%)'}}>
-                        <p className="font-bold text-center">{pts[hoveredIndex].count} thuốc</p>
-                        <p className="text-xs opacity-90 text-center">{pts[hoveredIndex].label}</p>
-                        <div className="absolute bottom-0 left-1/2 -translate-x-1/2 translate-y-full w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900"/>
-                      </div>
-                    )}
-                  </>
-                );
-              })()}
-            </div>
-            <div className="flex flex-wrap gap-3 pt-6 border-t-2 border-slate-200">
-              <div className="px-4 py-2 bg-blue-50 border border-blue-200 rounded-xl"><span className="text-slate-600 text-sm">Cao nhất: </span><span className="font-bold text-blue-700">{Math.max(...chartData.dailyCount.map(d=>d.count))} thuốc</span></div>
-              <div className="px-4 py-2 bg-green-50 border border-green-200 rounded-xl"><span className="text-slate-600 text-sm">Trung bình: </span><span className="font-bold text-green-700">{(chartData.dailyCount.reduce((s,d)=>s+d.count,0)/chartData.dailyCount.length).toFixed(1)} thuốc</span></div>
-              <div className="px-4 py-2 bg-purple-50 border border-purple-200 rounded-xl"><span className="text-slate-600 text-sm">Thấp nhất: </span><span className="font-bold text-purple-700">{Math.min(...chartData.dailyCount.map(d=>d.count))} thuốc</span></div>
-            </div>
-          </div>
-        )}
+                  {/* Tieu de truc Y - xoay 90 do, nam o ria trai */}
+                  <text
+                    x={12}
+                    y={pad.t + gH / 2}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="#64748b"
+                    fontWeight="600"
+                    transform={`rotate(-90, 12, ${pad.t + gH / 2})`}
+                  >
+                    Số  lượng thuốc
+                  </text>
 
-        {chartType === 'weekly' && (
-          <div className="space-y-6">
-            <div className="flex items-center justify-between mb-6">
-              <h3 className="text-lg font-bold text-slate-900">Trung bình sử dụng theo tuần</h3>
-              <div className="px-3 py-1 bg-green-100 text-green-700 rounded-full text-xs font-medium">{chartData.weeklyAverage.length} tuần</div>
-            </div>
-            {chartData.weeklyAverage.map((item, index) => {
-              const maxAvg = Math.max(...chartData.weeklyAverage.map(w=>w.average), 1);
-              return (
-                <div key={item.week}>
-                  <div className="flex items-center justify-between mb-3">
-                    <div className="flex items-center gap-3">
-                      <div className="flex items-center justify-center w-10 h-10 rounded-full border-2 border-black font-bold">{index+1}</div>
-                      <div><p className="font-semibold text-slate-900">{item.label}</p><p className="text-xs text-slate-500">Tổng: {item.total} lần</p></div>
+                  {/* Grid lines ngang */}
+                  {gridVals.map(v => {
+                    const y = pad.t + gH - (v / maxCount) * gH;
+                    return (
+                      <g key={v}>
+                        <line
+                          x1={pad.l} y1={y} x2={chartW - pad.r} y2={y}
+                          stroke="#e2e8f0" strokeWidth="1"
+                          strokeDasharray={v === 0 ? '0' : '4 3'}
+                        />
+                        <text
+                          x={pad.l - 10} y={y + 4}
+                          textAnchor="end" fontSize="11"
+                          fill="#94a3b8" fontWeight="500"
+                        >
+                          {v}
+                        </text>
+                      </g>
+                    );
+                  })}
+
+                  {/* Truc */}
+                  <line
+                    x1={pad.l} y1={pad.t - 5}
+                    x2={pad.l} y2={CH - pad.b}
+                    stroke="#94a3b8" strokeWidth="1.5"
+                  />
+                  <line
+                    x1={pad.l} y1={CH - pad.b}
+                    x2={chartW - pad.r} y2={CH - pad.b}
+                    stroke="#94a3b8" strokeWidth="1.5"
+                  />
+
+                  {/* Area fill */}
+                  {pts.length > 1 && (
+                    <path
+                      d={`M ${pts[0].x} ${CH - pad.b} L ${pts.map(p => `${p.x} ${p.y}`).join(' L ')} L ${pts[n-1].x} ${CH - pad.b} Z`}
+                      fill={`url(#${gradId})`}
+                    />
+                  )}
+
+                  {/* Line thang */}
+                  {pts.length > 1 && (
+                    <path
+                      d={`M ${pts.map(p => `${p.x} ${p.y}`).join(' L ')}`}
+                      fill="none"
+                      stroke="#3B82F6"
+                      strokeWidth="2.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  )}
+
+                  {/* Tat ca dot */}
+                  {pts.map(p => (
+                    <circle
+                      key={`dot-${p.idx}`}
+                      cx={p.x} cy={p.y}
+                      r={hoveredIdx === p.idx ? 7 : 5}
+                      fill="white"
+                      stroke={p.isEmpty ? '#94a3b8' : '#3B82F6'}
+                      strokeWidth="2.5"
+                      style={{ cursor: 'pointer' }}
+                      onMouseEnter={() => setHoveredIdx(p.idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                    />
+                  ))}
+
+                  {/* Hit areas - vung rong de de hover */}
+                  {pts.map(p => (
+                    <rect
+                      key={`hit-${p.idx}`}
+                      x={p.x - Math.max(4, gW / n / 2)} y={pad.t}
+                      width={Math.max(8, gW / n)} height={gH}
+                      fill="transparent"
+                      style={{ cursor: 'crosshair' }}
+                      onMouseEnter={() => setHoveredIdx(p.idx)}
+                      onMouseLeave={() => setHoveredIdx(null)}
+                    />
+                  ))}
+
+                  {/* Hover vertical dashed line */}
+                  {hoveredIdx !== null && pts[hoveredIdx] && (
+                    <line
+                      x1={pts[hoveredIdx].x} y1={pad.t}
+                      x2={pts[hoveredIdx].x} y2={CH - pad.b}
+                      stroke="#3B82F6" strokeWidth="1"
+                      strokeDasharray="4 3" opacity="0.5"
+                    />
+                  )}
+
+                  {/* X labels - moi diem 1 nhan, giãn cach bang cach tang pad.b
+                      14 ngay = 14 nhan, gW / 13 khoang ~ 50-60px moi nhan, du rong */}
+                  {pts.map((p, i) => (
+                    <text
+                      key={i}
+                      x={p.x}
+                      y={CH - pad.b + 20}
+                      textAnchor="middle"
+                      fontSize="11"
+                      fill="#94a3b8"
+                    >
+                      {p.label}
+                    </text>
+                  ))}
+
+                  {/* Tieu de truc X - nam o day, giua */}
+                  <text
+                    x={pad.l + gW / 2}
+                    y={CH - 6}
+                    textAnchor="middle"
+                    fontSize="11"
+                    fill="#64748b"
+                    fontWeight="600"
+                  >
+                    Ngày (14 ngày gần nhất)
+                  </text>
+                </svg>
+
+                {/* Tooltip */}
+                {hoveredIdx !== null && pts[hoveredIdx] && (
+                  <div
+                    className="absolute pointer-events-none z-20"
+                    style={{
+                      left: Math.min(Math.max(pts[hoveredIdx].x, 70), chartW - 70),
+                      top: Math.max(pts[hoveredIdx].y - 52, 4),
+                      transform: 'translateX(-50%)',
+                    }}
+                  >
+                    <div className="bg-slate-900 text-white px-3 py-1.5 rounded-lg shadow-xl text-center">
+                      <p className="text-xs font-bold">
+                        {pts[hoveredIdx].isEmpty
+                          ? 'Không dùng thuốc'
+                          : `${pts[hoveredIdx].count} thuốc`}
+                      </p>
+                      <p className="text-xs opacity-50">{pts[hoveredIdx].date}</p>
                     </div>
-                    <div className="text-right"><p className="text-2xl font-bold text-green-600">{item.average}</p><p className="text-xs text-slate-500">thuốc/ngày</p></div>
+                    <div className="w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-slate-900 mx-auto" />
                   </div>
-                  <div className="h-2 bg-slate-100 rounded-xl overflow-hidden">
-                    <div className="h-2 bg-black rounded-xl transition-all duration-700" style={{width:`${(item.average/maxAvg)*100}%`}}/>
+                )}
+              </div>
+
+              
+            </div>
+          )}
+
+          {/*  Frequency bar chart  */}
+          {activeTab === 'frequency' && (
+            <div className="space-y-3">
+              {freqMap.length === 0 ? (
+                <p className="text-center text-slate-400 text-sm py-8">Không có dữ liệu tần suất</p>
+              ) : freqMap.map((item, i) => (
+                <div key={item.name} className="group">
+                  <div className="flex items-center justify-between mb-1">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span
+                        className="w-2 h-2 rounded-full flex-shrink-0"
+                        style={{ backgroundColor: COLORS[i % COLORS.length] }}
+                      />
+                      <span className="text-sm font-medium text-slate-700 truncate">
+                        {item.name}
+                      </span>
+                    </div>
+                    <div className="flex items-center gap-2 flex-shrink-0 ml-3">
+                      <span className="text-xs text-slate-400">{item.pct.toFixed(0)}%</span>
+                      <span className="text-sm font-bold text-slate-700">
+                        {item.count} lần
+                      </span>
+                    </div>
+                  </div>
+                  <div className="h-2 bg-slate-100 rounded-full overflow-hidden">
+                    <div
+                      className="h-full rounded-full transition-all duration-700 ease-out"
+                      style={{
+                        width: `${item.pct}%`,
+                        backgroundColor: COLORS[i % COLORS.length],
+                        transitionDelay: `${i * 60}ms`,
+                      }}
+                    />
                   </div>
                 </div>
-              );
-            })}
-          </div>
-        )}
-      </div>
+              ))}
+            </div>
+          )}
 
-      <div className="bg-gradient-to-r from-blue-50 to-cyan-50 border-2 border-blue-200 rounded-2xl p-6">
-        <div className="flex items-start gap-4">
-          <div className="w-12 h-12 bg-blue-500 rounded-xl flex items-center justify-center flex-shrink-0">
-            <Info className="w-6 h-6 text-white" />
-          </div>
-          <div>
-            <h4 className="text-sm font-bold text-blue-900 mb-2">Lưu ý về dữ liệu thống kê</h4>
-            <p className="text-sm text-blue-800 leading-relaxed">
-              Biểu đồ bao gồm dữ liệu từ <strong>khảo sát hàng ngày</strong> và <strong>lịch sử thuốc</strong>. 
-              Mỗi ngày checkin được bổ sung đầy đủ các thuốc đang dùng tại thời điểm đó.
-            </p>
-          </div>
         </div>
       </div>
+
     </div>
   );
 }
