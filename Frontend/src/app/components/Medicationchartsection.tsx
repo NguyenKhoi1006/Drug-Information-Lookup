@@ -1,24 +1,9 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
-import { useAuth } from '../../contexts/AuthContext';
-import { collection, query, orderBy, limit, onSnapshot } from 'firebase/firestore';
-import { db } from '../../config/firebase';
 import { useUserProfile } from '../hooks/useUserProfile';
+import type { MedicationHistoryEntry } from '../hooks/useUserProfile';
 import { BarChart3, TrendingUp, Download, Activity } from 'lucide-react';
 
-//  Types 
-
-interface MedicationItem { name: string; time?: string; }
-interface MedicationData {
-  date: string;
-  medications: Array<string | MedicationItem>;
-}
-
-const PERIOD = 14; // Co dinh 14 ngay
-
-const getMed = (m: string | MedicationItem): string =>
-  typeof m === 'string' ? m : m.name;
-
-//  Date helpers (local time, tranh UTC+7 shift) 
+const PERIOD = 14;
 
 function localStr(d: Date): string {
   return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
@@ -39,29 +24,19 @@ function dateRange(start: string, end: string): string[] {
 function shortLabel(dateStr: string): string {
   const d = new Date(dateStr + 'T00:00:00');
   const diff = Math.round((new Date().setHours(0,0,0,0) - d.setHours(0,0,0,0)) / 86400000);
-  if (diff === 0) return 'Hôm nay';
-  if (diff === 1) return 'Hôm qua';
+  if (diff === 0) return 'Hom nay';
+  if (diff === 1) return 'Hom qua';
   return `${d.getDate()}/${d.getMonth()+1}`;
 }
 
-//  Component 
-
 export function MedicationChartSection() {
-  const { currentUser } = useAuth();
   const { profile, loading: profileLoading } = useUserProfile();
 
-  const [checkInData, setCheckInData] = useState<
-    Array<{ date: string; medications: any[] }>
-  >([]);
-  const [loading, setLoading]     = useState(true);
-  const [dataReady, setDataReady] = useState(false);
-  const [activeTab, setActiveTab] = useState<'daily' | 'frequency'>('daily');
+  const [activeTab, setActiveTab]   = useState<'daily' | 'frequency'>('daily');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
-  const [chartW, setChartW] = useState(700);
-
+  const [chartW, setChartW]         = useState(700);
   const chartRef = useRef<HTMLDivElement>(null);
 
-  // Responsive chart width
   useEffect(() => {
     const measure = () => {
       if (chartRef.current) setChartW(chartRef.current.offsetWidth || 700);
@@ -72,142 +47,72 @@ export function MedicationChartSection() {
     return () => ro.disconnect();
   }, [activeTab]);
 
-  // Firestore realtime - lay 365 de dam bao du 14 ngay
-  useEffect(() => {
-    if (!currentUser) return;
-    setLoading(true);
-    setDataReady(false);
-    const ref = collection(db, 'users', currentUser.uid, 'dailyCheckIns');
-    const q   = query(ref, orderBy('date', 'desc'), limit(365));
-    const unsub = onSnapshot(q, snap => {
-      const rows: typeof checkInData = [];
-      snap.forEach(doc => {
-        const d = doc.data();
-        if (d.medications?.length > 0)
-          rows.push({ date: d.date, medications: d.medications });
-      });
-      setCheckInData(rows);
-      setLoading(false);
-      setDataReady(true);
-    });
-    return () => unsub();
-  }, [currentUser]);
-
-  //  Merge checkIn + medicationHistory 
-
-  const data = useMemo((): MedicationData[] => {
+  // Source of truth duy nhat: medicationHistory
+  // Moi ngay D: activeMeds = thuoc co dateAdded <= D va (dateRemoved null hoac > D)
+  const data = useMemo(() => {
     if (!profile) return [];
-
+    const history: MedicationHistoryEntry[] = profile.medicationHistory || [];
     const tod = today();
     const cut = cutoff();
-    const allDates = dateRange(cut, tod);
-
-    const histSrc =
-      profile.medicationHistory?.length > 0
-        ? profile.medicationHistory
-        : (profile.currentMedications || []).map(m => ({
-            drugId: m.drugId, name: m.name, time: m.time,
-            dateAdded: m.dateAdded, dateRemoved: undefined as string|undefined,
-            status: 'active' as const,
-          }));
-
-    const histMap = new Map(histSrc.map(h => [h.name.toLowerCase().trim(), h]));
-    const ciMap   = new Map<string, MedicationData>();
-
-    checkInData.forEach(d => {
-      if (d.date < cut || d.date > tod) return;
-      const seen = new Set<string>();
-      const meds: MedicationItem[] = [];
-      d.medications.forEach((m: any) => {
-        const name = (typeof m === 'string' ? m : m.name || '').trim();
-        const key  = name.toLowerCase();
-        if (!name || seen.has(key)) return;
-        seen.add(key);
-        const h = histMap.get(key);
-        meds.push({ name, time: h?.time || (typeof m==='object' ? m.time : '') || '' });
+    return dateRange(cut, tod).map(date => {
+      const activeMeds = history.filter(med => {
+        const added   = localStr(new Date(med.dateAdded));
+        const removed = med.dateRemoved ? localStr(new Date(med.dateRemoved)) : null;
+        return added <= date && (removed === null || removed > date);
       });
-      histSrc.forEach(h => {
-        const key = h.name.toLowerCase().trim();
-        if (seen.has(key) || !h.dateAdded) return;
-        if (localStr(new Date(h.dateAdded)) > d.date) return;
-        seen.add(key);
-        meds.push({ name: h.name, time: h.time || '' });
-      });
-      if (meds.length > 0) ciMap.set(d.date, { date: d.date, medications: meds });
+      return { date, medications: activeMeds };
     });
-
-    const allCI = new Set<string>();
-    checkInData.forEach(d =>
-      d.medications.forEach((m: any) =>
-        allCI.add((typeof m==='string' ? m : m.name||'').toLowerCase().trim())
-      )
-    );
-    histSrc.forEach(h => {
-      if (!h.dateAdded || allCI.has(h.name.toLowerCase().trim())) return;
-      const date = localStr(new Date(h.dateAdded));
-      if (date < cut || date > tod) return;
-      if (!ciMap.has(date)) ciMap.set(date, { date, medications: [] });
-      const rec = ciMap.get(date)!;
-      if (!rec.medications.some(m => getMed(m).toLowerCase().trim() === h.name.toLowerCase().trim()))
-        rec.medications.push({ name: h.name, time: h.time || '' });
-    });
-
-    return allDates.map(date => ({
-      date,
-      medications: ciMap.get(date)?.medications ?? [],
-    }));
-  }, [checkInData, profile]);
-
-  //  Derived stats 
+  }, [profile]);
 
   const daily = useMemo(() =>
     data.map((r, i) => ({
-      date: r.date,
-      count: r.medications.length,
-      label: shortLabel(r.date),
+      date:    r.date,
+      count:   r.medications.length,
+      label:   shortLabel(r.date),
       isEmpty: r.medications.length === 0,
-      idx: i,
+      names:   r.medications.map(m => m.name),
+      idx:     i,
     })),
     [data]
   );
 
   const freqMap = useMemo(() => {
     const map: Record<string, number> = {};
-    let total = 0;
     data.forEach(r => r.medications.forEach(m => {
-      const n = getMed(m);
-      map[n] = (map[n] || 0) + 1;
-      total++;
+      map[m.name] = (map[m.name] || 0) + 1;
     }));
+    const total = Object.values(map).reduce((s, v) => s + v, 0);
     return Object.entries(map)
-      .map(([name, count]) => ({ name, count, pct: total > 0 ? (count/total*100) : 0 }))
-      .sort((a,b) => b.count - a.count)
+      .map(([name, count]) => ({ name, count, pct: total > 0 ? count / total * 100 : 0 }))
+      .sort((a, b) => b.count - a.count)
       .slice(0, 8);
   }, [data]);
 
   const maxCount  = Math.max(...daily.map(d => d.count), 1);
   const totalDays = daily.filter(d => !d.isEmpty).length;
   const avgCount  = daily.length > 0
-    ? (daily.reduce((s,d) => s+d.count, 0) / daily.length).toFixed(1)
+    ? (daily.reduce((s, d) => s + d.count, 0) / daily.length).toFixed(1)
     : '0';
-  const maxDay    = daily.reduce((a,b) => b.count > a.count ? b : a, daily[0]);
+  const maxDay = daily.reduce((a, b) => b.count > a.count ? b : a, daily[0]);
 
   const COLORS = ['#6366f1','#22c55e','#f59e0b','#ef4444','#8b5cf6','#ec4899','#14b8a6','#f97316'];
 
   const exportCSV = () => {
     const rows = [
-      ['Ngày','Số thuốc','Danh sách'],
-      ...data.map(r => [r.date, r.medications.length, r.medications.map(getMed).join('; ')||'(không dùng)']),
+      ['Ngay', 'So thuoc', 'Danh sach'],
+      ...data.map(r => [
+        r.date,
+        r.medications.length,
+        r.medications.map(m => m.name).join('; ') || '(khong dung)',
+      ]),
     ].map(r => r.join(',')).join('\n');
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob(['\uFEFF'+rows], {type:'text/csv;charset=utf-8;'}));
+    a.href = URL.createObjectURL(new Blob(['\uFEFF' + rows], { type: 'text/csv;charset=utf-8;' }));
     a.download = `thuoc-14ngay-${today()}.csv`;
     a.click();
   };
 
-  //  Loading / empty 
-
-  if (loading || profileLoading || !dataReady || !profile) {
+  if (profileLoading || !profile) {
     return (
       <div className="flex items-center justify-center py-20">
         <div className="text-center">
@@ -356,7 +261,7 @@ export function MedicationChartSection() {
                     fontWeight="600"
                     transform={`rotate(-90, 12, ${pad.t + gH / 2})`}
                   >
-                    Số  lượng thuốc
+                    Số  thuốc đã dùng
                   </text>
 
                   {/* Grid lines ngang */}
