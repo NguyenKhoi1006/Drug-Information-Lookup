@@ -2,6 +2,7 @@ import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
 import { LayoutDashboard, Pill, ShieldAlert, Tablets, Search, Menu, X } from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
+// @ts-ignore
 import Logo from '../../assets/img/logo.png';
 import { useState } from 'react';
 
