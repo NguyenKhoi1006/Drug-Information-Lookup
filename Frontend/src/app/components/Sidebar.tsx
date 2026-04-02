@@ -1,113 +1,154 @@
 import { NavLink, useLocation } from 'react-router-dom';
 import { ROUTES } from '../router/routes';
-import { LayoutDashboard, Pill, ShieldAlert, Tablets, Search, Menu, X } from 'lucide-react';
+import {
+  LayoutDashboard, Pill, ShieldAlert, Tablets, Search,
+} from 'lucide-react';
 import type { LucideIcon } from 'lucide-react';
 // @ts-ignore
 import Logo from '../../assets/img/logo.png';
-import { useState } from 'react';
 
 interface NavItem {
-  id: string;
+  id:    string;
   label: string;
-  icon: LucideIcon;
-  path: string;
+  icon:  LucideIcon;
+  path:  string;
+  // Item trung tam se duoc nhan manh (pill icon)
+  center?: boolean;
 }
 
 const navItems: NavItem[] = [
-  { id: 'overview', label: 'Tổng quan', icon: LayoutDashboard, path: ROUTES.OVERVIEW },
-  { id: 'search', label: 'Tra cứu thuốc', icon: Search, path: ROUTES.SEARCH },
-  { id: 'catalog', label: 'Danh mục thuốc', icon: Pill, path: ROUTES.CATALOG },
-  { id: 'interact', label: 'Tương tác thuốc', icon: Tablets, path: ROUTES.INTERACT },
-  { id: 'warnings', label: 'Lưu ý an toàn', icon: ShieldAlert, path: ROUTES.WARNING },
+  { id: 'catalog',  label: 'Thuốc',         icon: Pill,            path: ROUTES.CATALOG  },
+  { id: 'search',   label: 'Tra cứu',       icon: Search,          path: ROUTES.SEARCH   },
+  { id: 'overview', label: 'Tổng quan',     icon: LayoutDashboard, path: ROUTES.OVERVIEW, center: true },
+  { id: 'interact', label: 'Tương tác',     icon: Tablets,         path: ROUTES.INTERACT },
+  { id: 'warnings', label: 'An toàn',       icon: ShieldAlert,     path: ROUTES.WARNING  },
 ];
 
 export function Sidebar() {
   const location = useLocation();
-  const [isOpen, setIsOpen] = useState(false);
-
-  const closeSidebar = () => setIsOpen(false);
 
   return (
     <>
-      {/* Mobile Menu Button */}
-      <button
-        onClick={() => setIsOpen(!isOpen)}
-        className="fixed top-4 left-4 z-40 lg:hidden p-2 hover:bg-gray-100 rounded-lg transition-colors"
-        aria-label="Toggle menu"
-      >
-        {isOpen ? (
-           <X  />
-        ) : (
-          <Menu className="w-4 h-4 text-gray-600" />
-        )}
-      </button>
-
-      {/* Mobile Overlay */}
-      {isOpen && (
-        <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
-          onClick={closeSidebar}
-        />
-      )}
-
-      {/* Sidebar */}
-      <aside
-        className={`fixed left-0 top-0 h-screen w-64 lg:w-65 bg-white border-r flex flex-col transition-transform duration-300 z-40 ${
-          isOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'
-        }`}
-      >
+      {/* ════════════════════════════════════════════════════════════
+          DESKTOP — sidebar cố định bên trái (giữ nguyên)
+          ════════════════════════════════════════════════════════════ */}
+      <aside className="hidden lg:flex fixed left-0 top-0 h-screen w-64 bg-white border-r flex-col z-40">
         {/* Logo */}
-        <div className="mt-4 px-4 flex items-center justify-between">
-           <img src={Logo} alt="PK MedLab Logo" style={{scale: '1.15'}} />
-          
+        <div className="mt-4 px-4 flex items-center">
+          <img src={Logo} alt="PK MedLab Logo" style={{ scale: '1.15' }} />
         </div>
 
-        {/* Navigation */}
-        <nav className="flex-1 p-2 overflow-y-auto">
+        {/* Nav */}
+        <nav className="flex-1 p-2 overflow-y-auto mt-2">
           <ul className="space-y-2">
-            {navItems.map((item) => {
-              const Icon = item.icon;
+            {navItems.map(item => {
+              const Icon     = item.icon;
               const isActive = location.pathname === item.path;
-
               return (
                 <NavLink
                   key={item.id}
                   to={item.path}
                   className="block"
-                  onClick={closeSidebar}
                   style={{ textDecoration: 'none' }}
                 >
                   <button
                     className={`
-                      flex items-center gap-3 w-full px-4 py-3  transition-all duration-200
+                      flex items-center gap-3 w-full px-4 py-3 transition-all duration-200
                       ${isActive
                         ? 'bg-cyan-50 text-teal-700 font-medium'
-                        : 'hover:bg-gray-50 text-gray-600 font-medium'
-                      }
+                        : 'hover:bg-gray-50 text-gray-600 font-medium'}
                     `}
-                    style={{borderRadius: '20px'}}
+                    style={{ borderRadius: '20px' }}
                   >
                     <Icon className="w-5 h-5 flex-shrink-0" />
-                    <span className="text-sm lg:text-base truncate">
-                      {item.label}
-                    </span>
+                    <span className="text-sm lg:text-base truncate">{item.label}</span>
                   </button>
-                </NavLink>           
+                </NavLink>
               );
             })}
-            <button
-            onClick={closeSidebar}
-            className="lg:hidden p-1 hover:bg-gray-100 hover:border-2 hover:border-red-500 transition-colors flex mx-auto"
-            style={{borderRadius: '20px'}}
-          >
-            <X className="w-10 h-10 hover:text-red-500" />
-          </button>
           </ul>
         </nav>
       </aside>
 
-      {/* Main Content Spacer - Desktop Only */}
-      <div className="hidden lg:block w-64 lg:w-65 flex-shrink-0" />
+      {/* Desktop spacer */}
+      <div className="hidden lg:block w-64 flex-shrink-0" />
+
+      {/* ════════════════════════════════════════════════════════════
+          MOBILE — bottom nav bar (dark pill, giong hinh)
+          ════════════════════════════════════════════════════════════ */}
+      <nav
+        className="lg:hidden fixed bottom-0 left-0 right-0 z-50 px-4 pb-5 pt-0"
+        style={{ pointerEvents: 'none' }}
+      >
+        {/* Pill container */}
+        <div
+          className="flex items-center justify-around px-2 py-2"
+          style={{
+            background:  'white',
+            borderRadius: '28px',
+            boxShadow:    '0 8px 32px rgba(0,0,0,0.35)',
+            pointerEvents: 'auto',
+          }}
+        >
+          {navItems.map(item => {
+            const Icon     = item.icon;
+            const isActive = location.pathname === item.path;
+
+            // Item trung tam (Thuoc) - nut noi bat mau tim
+            if (item.center) {
+              return (
+                <NavLink
+                  key={item.id}
+                  to={item.path}
+                  style={{ textDecoration: 'none' }}
+                  className="flex flex-col items-center"
+                >
+                  <div
+                    className="w-14 h-14 flex items-center justify-center transition-all duration-200"
+                    style={{
+                      background:   isActive
+                        ? 'linear-gradient(135deg, #7c3aed, #6d28d9)'
+                        : 'linear-gradient(135deg, #6d28d9, #5b21b6)',
+                      borderRadius: '50%',
+                      boxShadow:    isActive
+                        ? '0 0 0 3px rgba(109,40,217,0.35), 0 4px 16px rgba(109,40,217,0.5)'
+                        : '0 4px 12px rgba(109,40,217,0.4)',
+                    }}
+                  >
+                    <Icon className="w-6 h-6 text-white" />
+                  </div>
+                </NavLink>
+              );
+            }
+
+            return (
+              <NavLink
+                key={item.id}
+                to={item.path}
+                style={{ textDecoration: 'none' }}
+                className="flex flex-col items-center gap-1 px-2 py-1 min-w-[56px]"
+              >
+                <div
+                  className="w-7 h-7 flex items-center justify-center transition-all duration-200"
+                  style={{
+                    color: isActive ? '#000000' : '#6b7280',
+                  }}
+                >
+                  <Icon className="w-6 h-6" />
+                </div>
+                <span
+                  className="text-[10px] font-medium transition-colors duration-200 leading-none"
+                  style={{ color: isActive ? '#000000' : '#6b7280' }}
+                >
+                  {item.label}
+                </span>
+              </NavLink>
+            );
+          })}
+        </div>
+      </nav>
+
+      
     </>
   );
 }
