@@ -74,7 +74,7 @@ export function Sidebar() {
       <div className="hidden lg:block w-64 flex-shrink-0" />
 
       {/* ════════════════════════════════════════════════════════════
-          MOBILE — bottom nav bar (dark pill, giong hinh)
+          MOBILE — bottom nav bar 
           ════════════════════════════════════════════════════════════ */}
       <nav
         className="lg:hidden fixed bottom-0 left-0 right-0 z-50 px-4 pb-5 pt-0"
