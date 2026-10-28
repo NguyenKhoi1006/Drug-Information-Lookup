@@ -3,13 +3,13 @@ import { getAuth } from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 
 const firebaseConfig = {
-  apiKey: "AIzaSyBFYiakllxTChbR2oa78mRLEFHxe8VyVF4",
-  authDomain: "pk-medlab-data.firebaseapp.com",
-  projectId: "pk-medlab-data",
-  storageBucket: "pk-medlab-data.firebasestorage.app",
-  messagingSenderId: "889147623716",
-  appId: "1:889147623716:web:3f609d38db2cb6d266cbb1",
-  measurementId: "G-8L79X4VK0E"
+  apiKey: "AIzaSyDYmooKOX34tXAMko5L4LkmTF1QWiiFq1A",
+  authDomain: "smartbox-2b650.firebaseapp.com",
+  projectId: "smartbox-2b650",
+  storageBucket: "smartbox-2b650.firebasestorage.app",
+  messagingSenderId: "3740660866",
+  appId: "1:3740660866:web:c47806fcdbcedea54cf09b",
+  measurementId: "G-B6SLH36FPW"
 };
 
 const app = initializeApp(firebaseConfig);
